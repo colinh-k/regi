@@ -1,0 +1,8 @@
+BasedOnStyle: GNU
+IndentWidth: 4
+SpaceBeforeParens: ControlStatements
+
+BreakBeforeBraces: Allman
+# put one parameter on its own line, unless they all fit on the first line
+BinPackParameters: OnePerLine
+SpacesBeforeTrailingComments: 2

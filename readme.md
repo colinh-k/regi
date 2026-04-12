@@ -1,0 +1,42 @@
+# `mpu6050` driver for `stm32`
+
+## description
+
+c/c++ driver for the `mpu6050` 6-DoF accelerometer and gyro which uses the `stm32` HAL library
+
+## notes for compiling and uploading the example code to the device
+
+the `cmake` build configuration uses presets, so examine the `CMakePresets.json` file for details, or use `cmake --list-presets`. usually, the `debug` preset is used for development, as shown in the example invocations below.
+
+### instructions
+
+from the desired example directory:
+
+1. generate the build system with `cmake` from the root directory of this project. then, invoke the build system to compile the project. in this example, we use the `debug` preset
+```bash
+$ cmake --preset debug
+$ cmake --build --preset debug
+```
+
+2. there are two options:
+    1. the nucleo board offers a 'convenient' way to flash the device; simply connect the device to a host pc, and it should appear as a removable drive. then 'drag and drop' the binary file to the drive. sources online say the board should copy the binary file to the flash. so, simply copy the `build/src/main_app.bin` file to the removeable drive (probably called something like `NODE_XXXXX` in the file system).
+
+    2. instead of 'drag and drop', use the custom cmake target i made for this purpose. note the destination volume name is hardcoded in the cmake file, so change it if necessary
+    ```bash
+    $ cmake --build --preset debug --target flash
+    ```
+
+## dependencies
+
+- ARM cross-compiler toolchain
+    - to use any of the build scripts in this project, the cross compiler toolchain should be available on the `PATH`, eg `arm-none-eabi-gcc` (etc.) should be available.
+- STM32CubeF3 [add a github link here]
+- OpenOCD [only for debugging purposes]
+
+## links
+
+- [](https://www.sparkfun.com/accel-gyro-guide)
+- [](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf)
+- [](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf)
+- [](https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro/downloads)
+- [](https://www.electronotics.com/static/datasheets/gy-521_mpu-6050_3-axis_gyroscope_and_acceleration_sensor_en_3.pdf)
