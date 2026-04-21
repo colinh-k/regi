@@ -24,6 +24,9 @@ set(CMAKE_CXX_EXTENSIONS ON)
 # emit compiler_commands.json to assist language servers like clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
+# enable color output in the build system and compilers
+set(CMAKE_COLOR_DIAGNOSTICS ON)
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "debug")
 endif()
