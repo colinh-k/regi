@@ -20,9 +20,9 @@
  ******************************************************************************
  */
 
-#include "main.h"
 #include "stm32f303x8.h"
-#include "stm32f3xx_hal_cortex.h"
+#include "stm32f3xx_hal.h"
+// #include "stm32f3xx_hal_cortex.h"
 
 /**
  * Initializes the Global MSP. called from HAL_Init()

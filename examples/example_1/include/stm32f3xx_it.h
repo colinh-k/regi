@@ -6,9 +6,6 @@ extern "C"
 {
 #endif
 
-#include "stm32f3xx_hal.h"
-#include "stm32f3xx_hal_uart.h"
-
 void NMI_Handler(void);
 void HardFault_Handler(void);
 void MemManage_Handler(void);

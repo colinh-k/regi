@@ -1,21 +1,18 @@
-#include "main.h"
+#include "main.hpp"
 #include "gpio.h"
 #include "stm32f303x8.h"
 #include "stm32f3xx_hal.h"
 #include "system_stm32f3xx.h"
 
 #include <stdint.h>
-#include <string.h>
 
-#include "mpu6050.h"
+// #include "mpu6050.h"
 
 void SystemClock_Config(void);
 
 int
 main(void)
 {
-    (void)my_i2c_handle;
-    foo();
     /* MCU
      * Configuration--------------------------------------------------------*/
 
@@ -35,8 +32,7 @@ main(void)
         // check if the pin is pulled low or high, and decide if the led should
         // blink fast or slow based on that
         uint32_t delay_value
-            = (HAL_GPIO_ReadPin(Input_GPIO_Port, Input_Pin) ==
-            GPIO_PIN_RESET)
+            = (HAL_GPIO_ReadPin(Input_GPIO_Port, Input_Pin) == GPIO_PIN_RESET)
                   ? 1000
                   : 100;
 
@@ -52,8 +48,13 @@ main(void)
 void
 SystemClock_Config(void)
 {
-    RCC_OscInitTypeDef RCC_OscInitStruct = { 0 };
-    RCC_ClkInitTypeDef RCC_ClkInitStruct = { 0 };
+    // TODO: previously, these structs were initialized as '= { 0 }'. a C
+    // compiler would initialize all fields of the struct as 0 (as far as i
+    // know). however, a C++ compiler will default initialize all members of a
+    // struct with the new syntax '= {}'. i believe this should result in the
+    // SAME behavior as in the old C case, but im not 100% sure...
+    RCC_OscInitTypeDef RCC_OscInitStruct = {};
+    RCC_ClkInitTypeDef RCC_ClkInitStruct = {};
 
     /** Initializes the RCC Oscillators according to the specified parameters
      * in the RCC_OscInitTypeDef structure.
@@ -82,6 +83,11 @@ SystemClock_Config(void)
     }
 }
 
+#if __cplusplus
+extern "C"
+{
+#endif
+
 /**
  * @brief  This function is executed in case of error occurrence.
  * @retval None
@@ -96,6 +102,10 @@ Error_Handler(void)
     {
     }
 }
+
+#if __cplusplus
+}
+#endif
 
 #ifdef USE_FULL_ASSERT
 /**

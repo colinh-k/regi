@@ -1,0 +1,3 @@
+# remove all optimization flags used by gcc/g++ since they are irrelevant for clangd lsp functionality
+CompileFlags:
+  Remove: -f*

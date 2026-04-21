@@ -63,7 +63,7 @@ set(MAIN_APP_NAME main)
 add_executable(${MAIN_APP_NAME})
 target_sources(${MAIN_APP_NAME}
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/main.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/gpio.c
         ${CMAKE_CURRENT_SOURCE_DIR}/stm32f3xx_it.c
         ${CMAKE_CURRENT_SOURCE_DIR}/stm32f3xx_hal_msp.c

@@ -2,16 +2,15 @@
 // TODO: it doesnt look like we use stdm32f3xx_hal.h in gpio.h, but maybe we
 // should keep it in gpio.h in case we need it in there later..., not just here
 #include "stm32f303x8.h"
-#include "stm32f3xx_hal_gpio.h"
-#include "stm32f3xx_hal_rcc.h"
+#include "stm32f3xx_hal.h"
 
 void
 MX_GPIO_Init(void)
 {
     /* GPIO Ports Clock Enable */
-    // __HAL_RCC_GPIOF_CLK_ENABLE();
+    // NOTE: we must change these if we change the macro definitions for the
+    // pins we are targeting. bad design
     __HAL_RCC_GPIOA_CLK_ENABLE();
-
     __HAL_RCC_GPIOB_CLK_ENABLE();
 
     // configure the builtin user led connected to stm32 io PB3 (port B, pin 3)
