@@ -42,12 +42,19 @@ set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS} -Wall -Wextra -Wshadow -fanalyzer")
 # NOTE: the stm32 hal emits several warnings when compiled with these extra flags (usually conversion or unused parameter warnings). i modified my copy of the hal code to eliminate those warnings. you might want to do the same if your project fails to compile
 set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS} -Wpedantic -Wconversion -Werror")
 
-set(CMAKE_C_FLAGS_DEBUG     "-O0 -g3")
+# NOTE: i added '-Wno-analyzer-infinite-loop' so gcc's static analyzer would ignore infinite loops, such as those found in error handlers.
+# TODO: it would be better to only disable this warning for each explicit infinite loop we intend to write. this way, we can still catch other, unintended infinite loops
+set(CMAKE_C_FLAGS_DEBUG     "-O0 -g3 -Wno-analyzer-infinite-loop")
 set(CMAKE_C_FLAGS_RELEASE   "-Os -g0")
-set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g3")
+set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g3 -Wno-analyzer-infinite-loop")
 set(CMAKE_CXX_FLAGS_RELEASE "-Os -g0")
 
 set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -fno-rtti -fno-exceptions -fno-threadsafe-statics")
+
+# these options only apply to C, so only specify them after we copied the C flags into the C++ flags above.
+# strict prototypes: require function definitions to specify the types of all arguments (NOTE: you must explicity specify 'void' if it takes no args)
+# TODO: idk why but enabling this line makes cmake emit a warning about how C++ doesnt have this flag, which is strange since this flag should only be added to the C compiler flags, not C++... figure out why this warning gets generated and then re-enable once its fixed
+# set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS} -Wstrict-prototypes")
 
 set(CMAKE_EXE_LINKER_FLAGS   "${TARGET_FLAGS}")
 set(CMAKE_EXE_LINKER_FLAGS   "${CMAKE_EXE_LINKER_FLAGS} -T \"${CMAKE_SOURCE_DIR}/linker/STM32F303XX_FLASH.ld\"")

@@ -40,3 +40,8 @@ $ cmake --build --preset debug
 - [](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf)
 - [](https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro/downloads)
 - [](https://www.electronotics.com/static/datasheets/gy-521_mpu-6050_3-axis_gyroscope_and_acceleration_sensor_en_3.pdf)
+
+## debug/notes
+
+- problem: the hal i2c functions return i2c error code `AF`, which i think means there was no ack from the intended i2c device.
+    - solution: ensure the i2c address is properly formatted for the hal i2c interface. for example, the datasheet of the mpu6050 says its base i2c address is `0x68`. to specify this address in hal i2c functions, you must first left shift this address by `1`, ie use `0xD0` as the base address. remember this device address corresponds to the `AD0` pin being tied low, and might be different for other `AD0` configurations.
