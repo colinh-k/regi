@@ -55,16 +55,13 @@ target_link_libraries(lib_stm32_hal
         lib_stm32_hal_common
 )
 
-# TODO: this is probably bad practice. configure the mpu6050 project to use find_package() instead to get better integration with cmake
-# for now, we simply import the mpu6050 lib target directly from its cmake project
-# add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../)
-
 set(MAIN_APP_NAME main)
 add_executable(${MAIN_APP_NAME})
 target_sources(${MAIN_APP_NAME}
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/gpio.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/usart.c
         ${CMAKE_CURRENT_SOURCE_DIR}/stm32f3xx_it.c
         ${CMAKE_CURRENT_SOURCE_DIR}/stm32f3xx_hal_msp.c
         ${CMAKE_CURRENT_SOURCE_DIR}/sysmem.c
@@ -83,7 +80,6 @@ target_link_libraries(${MAIN_APP_NAME}
         ${TOOLCHAIN_LINK_LIBRARIES}
         mpu6050::mpu6050
 )
-
 # produce a .bin file from the .elf file emitted by the linker after building the main executable
 add_custom_command(
     TARGET
@@ -95,7 +91,12 @@ add_custom_command(
         -O binary $<TARGET_FILE:${MAIN_APP_NAME}> ${MAIN_APP_NAME}.bin
     VERBATIM
 )
-# ${MAIN_APP_NAME}${CMAKE_EXECUTABLE_SUFFIX_C}
+
+########################
+# custom targets for convenience
+########################
+
+# TODO: it only makes sense to have the debugger/openocd commands when using the debug build, so perhaps we should wrap those definitions inside a block to check if we are in the debug build
 
 # custom target to copy the final .bin to the mounted nucleo board, for convenience. if using a different board or different hadrware setup, DO NOT USE THIS
 # invoke like: cmake --build build --target flash
@@ -108,8 +109,10 @@ add_custom_target(flash
         "copy the main executable to the mounted nucleo board"
     VERBATIM
 )
+add_dependencies(flash
+    ${MAIN_APP_NAME}
+)
 
-# start the debugger
 # NOTE: remember to stop the openocd instance when you are done (it is launched in the background)
 # NOTE: if we need to run more lldb commands after loading in the file, use `--source <file>` flag to run the commands in the given file. `--one-line <cmd>` just runs one lldb command 
 # NOTE: this command assumes the board already has the executable installed
@@ -124,11 +127,6 @@ add_custom_target(start-openocd
     VERBATIM
     USES_TERMINAL
 )
-# ensure that the latest binary is uploaded to the board before starting openocd
-# TODO: apparently, when openocd starts right away after uploading, it emits some error messages, so i have to manually upload then start openocd to avoid the errors. figure out why this doesnt work.
-# add_dependencies(start-openocd
-#     flash
-# )
 
 # using the commands passed to gdb, the debugger should start in the reset handler, for convenience
 # $<$<BOOL:${SEMIHOSTING_ENABLED}>:"--eval-command \"monitor arm semihosting enable\"">
@@ -145,6 +143,12 @@ add_custom_target(start-debugger
         "start toolchain gdb and connect to openocd. ensure openocd is running first"
     VERBATIM
     USES_TERMINAL
+)
+
+# ensure that the latest binary is uploaded to the board before starting openocd
+# TODO: apparently, when openocd starts right away after uploading, it emits some error messages, so i have to manually upload then start openocd to avoid the errors. figure out why this doesnt work.
+add_dependencies(start-openocd
+    flash
 )
 
 # TODO: note that i added VERBATIM to the custom target/command(s). check if this is recommended. i think it is for the targets since it correctly passes the command arguments

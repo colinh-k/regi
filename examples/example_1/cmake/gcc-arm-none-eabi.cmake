@@ -50,6 +50,8 @@ set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g3 -Wno-analyzer-infinite-loop")
 set(CMAKE_CXX_FLAGS_RELEASE "-Os -g0")
 
 set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -fno-rtti -fno-exceptions -fno-threadsafe-statics")
+# TODO: i think this flag will enable link-time optimization, but it made my binary bigger for some reason ??
+# set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -flto")
 
 # these options only apply to C, so only specify them after we copied the C flags into the C++ flags above.
 # strict prototypes: require function definitions to specify the types of all arguments (NOTE: you must explicity specify 'void' if it takes no args)

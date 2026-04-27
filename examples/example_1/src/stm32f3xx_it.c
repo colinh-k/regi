@@ -1,5 +1,6 @@
 #include "stm32f3xx_it.h"
 #include "stm32f3xx_hal.h"
+#include "stm32f3xx_hal_uart.h"
 #include <stdint.h>
 
 /******************************************************************************/
@@ -142,3 +143,34 @@ SysTick_Handler(void)
 /* For the available peripheral interrupt handler names, */
 /* please refer to the startup file (startup_stm32f3xx.s). */
 /******************************************************************************/
+
+// only these irq's use these extern variables
+extern UART_HandleTypeDef huart2;
+extern uint32_t delay_value;
+
+void
+DMA1_Channel7_IRQHandler(void)
+{
+    HAL_DMA_IRQHandler(huart2.hdmatx);
+}
+
+void
+USART2_IRQHandler(void)
+{
+    HAL_UART_IRQHandler(&huart2);
+}
+
+// this fn is automatically called by the HAL_DMA_IRQHandler()
+// TODO: i just changed this fn to ...Tx... instead of ...Rx... which may have
+// been the issue !!
+void
+HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+    (void)huart;
+}
+
+void
+HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    (void)huart;
+}
