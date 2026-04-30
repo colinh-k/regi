@@ -1,3 +1,5 @@
+# TODO: check out the new toolchain cmake file in the mpu6050 lib directory, and use that one instead of this one
+
 set(CMAKE_SYSTEM_NAME      Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
 

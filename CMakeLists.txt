@@ -17,4 +17,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(src)
-add_subdirectory(test)
+if (NOT CMAKE_CROSSCOMPILING)
+    add_subdirectory(test)
+endif()
+

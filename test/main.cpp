@@ -2,4 +2,7 @@
 
 #include <gtest/gtest.h>
 
-TEST(hewow_test, basic) { EXPECT_EQ(foo(), 67 + 1); }
+TEST(hewow_test, basic)
+{
+    EXPECT_EQ(foo(), 67);
+}

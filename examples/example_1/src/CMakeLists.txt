@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.1)
 
 # the custom library for which this example is written
-find_package(mpu6050 REQUIRED)
+# find_package(mpu6050 REQUIRED)
 
 # TODO: perhaps this variable should be set in some other configuration file ? maybe a preset ? idk the best place for it, since ideally, we want to allow the user to easily modify this path to point cmake at their stm32cubef3 installation
 set(STM32_CUBE_FIRMWARE_PATH
@@ -78,7 +78,7 @@ target_link_libraries(${MAIN_APP_NAME}
         lib_stm32_hal
         # defined in toolchain-specific .cmake file
         ${TOOLCHAIN_LINK_LIBRARIES}
-        mpu6050::mpu6050
+        # mpu6050::mpu6050
 )
 # produce a .bin file from the .elf file emitted by the linker after building the main executable
 add_custom_command(
