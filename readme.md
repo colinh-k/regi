@@ -40,6 +40,7 @@ $ cmake --build --preset debug
 - [](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf)
 - [](https://learn.adafruit.com/mpu6050-6-dof-accelerometer-and-gyro/downloads)
 - [](https://www.electronotics.com/static/datasheets/gy-521_mpu-6050_3-axis_gyroscope_and_acceleration_sensor_en_3.pdf)
+- [](https://mjwhite8119.github.io/Robots/mpu6050)
 
 ## debug/notes
 

@@ -15,6 +15,7 @@ enable_testing()
 ###########################
 # host-specific flags
 # TODO: find a better method to specify shared flags between here (the host-run tests) and the cross-compiled target version (the cross-compiled library). for now, we simply copy over the flags from the target toolchain file and modify them to work with clang on the host
+# NOTE: i had to remove the -fanalyzer flag since clang does not support that
 ###########################
 add_compile_options(
     "$<$<COMPILE_LANGUAGE:C,CXX>:-fdata-sections>"
@@ -64,7 +65,8 @@ target_link_libraries(main-test
 include(GoogleTest)
 gtest_discover_tests(main-test)
 
-# when using auto-detected tests (ie with no custom main()), we have to force gtest to use colorful output with a flag:
+# when using auto-detected tests (ie with no custom main()), we have to force gtest to use colorful output with a flag
+# this helpful target runs the main test target
 add_custom_target(run
     COMMAND
         $<TARGET_FILE:main-test> --gtest_color=yes
