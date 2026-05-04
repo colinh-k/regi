@@ -17,7 +17,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(src)
+# TODO: we should provide a macro via a preset that determines if the test targets get built
 if (NOT CMAKE_CROSSCOMPILING)
-    add_subdirectory(test)
+    add_subdirectory(tests)
 endif()
 

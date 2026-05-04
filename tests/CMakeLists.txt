@@ -16,6 +16,7 @@ enable_testing()
 # host-specific flags
 # TODO: find a better method to specify shared flags between here (the host-run tests) and the cross-compiled target version (the cross-compiled library). for now, we simply copy over the flags from the target toolchain file and modify them to work with clang on the host
 # NOTE: i had to remove the -fanalyzer flag since clang does not support that
+# NOTE: i compile the test cases with runtime optimization enabled, so change that if you want to use a debugger on the test code
 ###########################
 add_compile_options(
     "$<$<COMPILE_LANGUAGE:C,CXX>:-fdata-sections>"
@@ -27,8 +28,7 @@ add_compile_options(
     "$<$<COMPILE_LANGUAGE:C,CXX>:-Wpedantic>"
     "$<$<COMPILE_LANGUAGE:C,CXX>:-Wconversion>"
     "$<$<COMPILE_LANGUAGE:C,CXX>:-Werror>"
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-O0>"
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-g3>"
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-O3>"
 
     # NOTE: these flags must also be passed to the linker
     # NOTE: It is not possible to combine more than one of the -fsanitize=address, -fsanitize=thread, and -fsanitize=memory checkers in the same program.
@@ -55,7 +55,8 @@ add_link_options(
 add_executable(main-test)
 target_sources(main-test
     PRIVATE
-        main.cpp
+        set_power_mode.cpp
+        combine_bytes.cpp
 )
 target_link_libraries(main-test
     mpu6050

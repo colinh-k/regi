@@ -112,7 +112,21 @@ concept i2c_bus = requires(T t,
                            std::span<const register_value_type> cdata) {
     { t.read(da, ra, data) } -> std::same_as<status_code>;
     { t.write(da, ra, cdata) } -> std::same_as<status_code>;
+
+    // TODO: idea: if we want to allow async calls, we should further constrain
+    // the bus to have a read_async() fn, or something like that, then provide
+    // class methods to use the async version of the bus. but maybe there is a
+    // better design method for adding that functionality
 };
+
+};
+
+// helpful functions that dont really belong to any class
+namespace utility
+{
+
+auto concatenate_bytes(const std::uint8_t high,
+                       const std::uint8_t low) -> std::uint16_t;
 
 };
 
@@ -243,8 +257,14 @@ template <concepts::i2c_bus Bus> class mpu6050
     }
 #endif
 
+    // TODO: for now, we always read all 3 axes when calling this fn.
+    // performing a 'burst read' like this is preferred, since it guarantees
+    // all 3 axes' data was sampled at the same time (see datasheet). but the
+    // user might only be interested in a subset of axes. so, we should add
+    // functionality to select which axes to read so their code is more
+    // efficient. for now, this is a sensible default
     auto
-    read_acceleration_data_raw()
+    read_acceleration_raw()
         -> std::expected<acceleration_data_raw, status_code>
     {
         constexpr auto N = sizeof(acceleration_data_raw::x)
@@ -254,7 +274,7 @@ template <concepts::i2c_bus Bus> class mpu6050
                       "expected 6 bytes of data to form the raw accel. data");
         // all accelerometer measurements occupy a contiguous block of
         // registers
-        auto data_raw = std::array<std::uint8_t, N>{};
+        auto data_raw = std::array<register_value_type, N>{};
         const auto status = read_registers(
             register_address::accelerometer_measurements_x_high, data_raw);
         if (status != status_code::ok)
@@ -262,13 +282,10 @@ template <concepts::i2c_bus Bus> class mpu6050
             return std::unexpected(status);
         }
 
-        const auto combine_2_bytes = [](const auto high, const auto low)
-        { return static_cast<std::uint16_t>((high << 8) | low); };
-
         return acceleration_data_raw{
-            .x = combine_2_bytes(data_raw[0], data_raw[1]),
-            .y = combine_2_bytes(data_raw[2], data_raw[3]),
-            .z = combine_2_bytes(data_raw[4], data_raw[5]),
+            .x = utility::concatenate_bytes(data_raw[0], data_raw[1]),
+            .y = utility::concatenate_bytes(data_raw[2], data_raw[3]),
+            .z = utility::concatenate_bytes(data_raw[4], data_raw[5]),
         };
     }
 
