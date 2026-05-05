@@ -17,10 +17,12 @@ namespace mpu6050
 // represents the value of a single register inside the mpu6050
 using register_value_type = std::uint8_t;
 
-enum class status_code : std::uint8_t
+enum class error_code : std::uint8_t
 {
-    ok = 0,
-    error = 1,
+    error = 0,
+    timeout = 1,
+    // TODO: add more error codes for all error conditions that can result from
+    // using this driver
 };
 
 enum class i2c_device_address : std::uint8_t
@@ -62,7 +64,7 @@ static constexpr auto who_am_i = register_value_type{ 0x68 };
 // instead of using this constant, i think it would be more practical to set
 // the default value of this register in the driver class's configuration
 static constexpr auto power_management_1 = register_value_type{ 0x40 };
-};
+};  // namespace register_reset_values
 
 enum class power_mode
 {
@@ -110,8 +112,10 @@ concept i2c_bus = requires(T t,
                            register_address ra,
                            std::span<register_value_type> data,
                            std::span<const register_value_type> cdata) {
-    { t.read(da, ra, data) } -> std::same_as<status_code>;
-    { t.write(da, ra, cdata) } -> std::same_as<status_code>;
+    { t.read(da, ra, data) } -> std::same_as<std::expected<void, error_code>>;
+    {
+        t.write(da, ra, cdata)
+    } -> std::same_as<std::expected<void, error_code>>;
 
     // TODO: idea: if we want to allow async calls, we should further constrain
     // the bus to have a read_async() fn, or something like that, then provide
@@ -119,14 +123,14 @@ concept i2c_bus = requires(T t,
     // better design method for adding that functionality
 };
 
-};
+};  // namespace concepts
 
 // helpful functions that dont really belong to any class
 namespace utility
 {
 
-auto concatenate_bytes(const std::uint8_t high,
-                       const std::uint8_t low) -> std::uint16_t;
+auto concatenate_bytes(const std::uint8_t high, const std::uint8_t low)
+    -> std::uint16_t;
 
 };
 
@@ -148,7 +152,9 @@ template <concepts::i2c_bus Bus> class mpu6050
   public:
     // NOTE: the device begins in low power mode after reset. so, to enable its
     // usual operation, set its power mode to 'normal' using this class
-    mpu6050(i2c_device_address i2c_address) : m_i2c_address{ i2c_address } {}
+    mpu6050(i2c_device_address i2c_address) : m_i2c_address{ i2c_address }
+    {
+    }
 
     // NOTE: testing if the device is present can probably be implemented just
     // using the read functionality of the bus concept. or we could add a
@@ -198,6 +204,7 @@ template <concepts::i2c_bus Bus> class mpu6050
     // the read-modify-write command
     auto
     set_power_mode(power_mode mode)
+        -> std::expected<void, error_code>
     {
         auto bits = std::uint8_t{ 0 };
         if (mode == power_mode::normal)
@@ -264,22 +271,21 @@ template <concepts::i2c_bus Bus> class mpu6050
     // functionality to select which axes to read so their code is more
     // efficient. for now, this is a sensible default
     auto
-    read_acceleration_raw()
-        -> std::expected<acceleration_data_raw, status_code>
+    read_acceleration_raw() -> std::expected<acceleration_data_raw, error_code>
     {
         constexpr auto N = sizeof(acceleration_data_raw::x)
                            + sizeof(acceleration_data_raw::y)
                            + sizeof(acceleration_data_raw::z);
-        static_assert(N == 6,
-                      "expected 6 bytes of data to form the raw accel. data");
+        static_assert(N == 6, "the device requires 6 bytes of data to form "
+                              "the raw acceleration data (see datasheet)");
         // all accelerometer measurements occupy a contiguous block of
         // registers
         auto data_raw = std::array<register_value_type, N>{};
         const auto status = read_registers(
             register_address::accelerometer_measurements_x_high, data_raw);
-        if (status != status_code::ok)
+        if (!status.has_value())
         {
-            return std::unexpected(status);
+            return std::unexpected(status.error());
         }
 
         return acceleration_data_raw{
@@ -294,12 +300,15 @@ template <concepts::i2c_bus Bus> class mpu6050
     // size std::array. the templated version could only be used if we know the
     // size of data at compile time, which we probably will since we are the
     // driver, and the driver defines how many device registers it will read
+    // TODO: is there ANY way we can make this return a fixed size array ? i
+    // think that would be safe right ? as long as we know the size at compile
+    // time (which we would, since we are the driver). actually, perhaps we
+    // should make that a requirement of the bus concept ? idk tho...
     auto
     read_registers(register_address address, std::span<std::uint8_t> data)
-        -> status_code
+        -> std::expected<void, error_code>
     {
-        const auto status = m_i2c_bus.read(m_i2c_address, address, data);
-        return status;
+        return m_i2c_bus.read(m_i2c_address, address, data);
 #if 0
         auto reg = register_value_type{};
         const auto status = HAL_I2C_Mem_Read(
@@ -345,9 +354,9 @@ template <concepts::i2c_bus Bus> class mpu6050
     auto
     write_registers(register_address address,
                     std::span<const std::uint8_t> data)
+        -> std::expected<void, error_code>
     {
-        const auto status = m_i2c_bus.write(m_i2c_address, address, data);
-        return status;
+        return m_i2c_bus.write(m_i2c_address, address, data);
 #if 0
         const auto status = HAL_I2C_Mem_Write(
             m_i2c_handle, m_hal_i2c_address, std::to_underlying(address),
@@ -364,14 +373,16 @@ template <concepts::i2c_bus Bus> class mpu6050
     read_modify_write_register(register_address address,
                                std::uint8_t value,
                                std::uint8_t mask)
+        -> std::expected<void, error_code>
     {
         auto data = std::uint8_t{};
         const auto status = this->read_registers(
             address, std::span<std::uint8_t>{ &data, 1 });
-        if (status != status_code::ok)
+        if (!status.has_value())
         {
-            return status;
+            return std::unexpected(status.error());
         }
+
         data = static_cast<std::uint8_t>(((data) & ~mask) | value);
         return this->write_registers(
             address, std::span<const std::uint8_t>{ &data, 1 });

@@ -57,6 +57,7 @@ target_sources(main-test
     PRIVATE
         set_power_mode.cpp
         combine_bytes.cpp
+        read_acceleration_raw.cpp
 )
 target_link_libraries(main-test
     mpu6050

@@ -19,6 +19,6 @@ concatenate_bytes(const std::uint8_t high, const std::uint8_t low)
     return static_cast<std::uint16_t>((high << 8) | low);
 };
 
-};
+};  // namespace utility
 
-};
+};  // namespace mpu6050

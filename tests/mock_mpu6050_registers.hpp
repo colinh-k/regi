@@ -5,9 +5,9 @@
 
 #include "mpu6050.hpp"
 
-struct simulated_mpu6050_registers
+struct mock_mpu6050_registers
 {
-    simulated_mpu6050_registers() { this->reset(); }
+    mock_mpu6050_registers() { this->reset(); }
 
     auto
     reset() -> void
@@ -28,7 +28,7 @@ struct simulated_mpu6050_registers
         return registers.begin();
     }
 
-    auto
+    auto &
     operator[](mpu6050::register_address address)
     {
         return registers[std::to_underlying(address)];
@@ -38,8 +38,3 @@ struct simulated_mpu6050_registers
     // register has address 117
     std::array<mpu6050::register_value_type, 117 + 1> registers;
 };
-
-// TODO: it is probably bad design to have this global declared in this header,
-// and included in all the test case files. but idk another option rn so im
-// going with it
-static auto g_simulated_registers = simulated_mpu6050_registers{};
