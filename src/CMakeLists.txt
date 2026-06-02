@@ -1,16 +1,31 @@
-cmake_minimum_required(VERSION 4.1)
-
 # TODO: should this be OBJECT ? or is there a better type of lib to specify here ? STATIC ?
-add_library(mpu6050 OBJECT)
-target_sources(mpu6050
+add_library(mpu6050.mpu6050 OBJECT)
+add_library(mpu6050::mpu6050 ALIAS mpu6050.mpu6050)
+target_sources(mpu6050.mpu6050
+    PUBLIC
+        FILE_SET
+        HEADERS
+        FILES
+            ../include/mpu6050.hpp
+        BASE_DIRS
+            "../include"
+
     PRIVATE
         mpu6050.cpp
 )
-target_include_directories(mpu6050
-    PUBLIC
-        ${CMAKE_SOURCE_DIR}/include
+# turn on strict warnings just for this library, so 3rd party code doesn't have to compile with strict warnings
+target_compile_options(mpu6050.mpu6050
+    PRIVATE
+        ${TOOLCHAIN_WARNING_FLAGS}
 )
+# target_include_directories(mpu6050
+#     PUBLIC
+#         ${CMAKE_SOURCE_DIR}/include
+# )
 
+# TODO: figure out a better way to install this library
+
+if(no)
 # TODO: for now, we make the targets from this project's build tree visible to other projects (ie the example projects). the preferred method is to properly install this library, but that is more effort than we need right now
 # see this link for details: https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html
 #
@@ -34,3 +49,4 @@ configure_package_config_file(
     INSTALL_DESTINATION
         ${CMAKE_CURRENT_SOURCE_DIR}/cmake/
 )
+endif()

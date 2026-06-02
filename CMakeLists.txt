@@ -5,20 +5,12 @@ project(mpu6050
         CXX
 )
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
-set(CMAKE_COLOR_DIAGNOSTICS ON)
-
-set(CMAKE_C_STANDARD 17)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-# TODO: is it ok to disable extensions ? or should i leave them enabled ?
-set(CMAKE_C_EXTENSIONS OFF)
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+# TODO: notice that we allow the user to specify the c++ standard version. as such, we need to find some way to assert that the c++ standard features the library uses are present in the current build configuration.
 
 add_subdirectory(src)
 # TODO: we should provide a macro via a preset that determines if the test targets get built
 if (NOT CMAKE_CROSSCOMPILING)
+    enable_testing()
     add_subdirectory(tests)
 endif()
 

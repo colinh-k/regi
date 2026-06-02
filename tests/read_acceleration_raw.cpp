@@ -27,7 +27,9 @@ TEST_F(read_acceleration_raw, simple)
     const auto expected
         = std::array<std::uint16_t, 6>{ 0x67, 0x68, 0x69, 0x70, 0x71, 0x72 };
     static_assert(expected.size() == 6,
-                  "oops; there are only 6 accel. registers to initialize");
+                  "oops; you should probably initialize all 6 accel. "
+                  "registers (no more, no less)");
+    // the accel data registers are contiguous starting at x-high byte
     std::ranges::copy(
         expected,
         std::next(std::begin(mock_i2c_bus::registers),

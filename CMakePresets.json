@@ -1,26 +1,55 @@
 {
-    "version": 3,
+    "version": 10,
+    "$comment": [
+        "using $comment requires at least version 10.",
+        "using workflowPresets requires at least version 6.",
+        "",
+        "NOTE: the stm32f3-* presets compile with the gcc cross compiler with apprpriate flags for the f3 mcu. this tests that the library will successfully cross compile.",
+        "NOTE: the apple-clang-* presets compile with the clang compiler on a host computer with a bunch of useful flags to facilitate catching mistakes. this enables us to write tests targeting the host machine so we can test behavior more easily",
+        "USAGE: 'cmake --workflow apple-clang-debug' [build and run the tests on the host]"
+    ],
     "configurePresets": [
         {
-            "name": "default",
+            "name": "base-config",
             "hidden": true,
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/${presetName}",
             "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "CMAKE_CXX_STANDARD": "23",
+                "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+                "CMAKE_CXX_EXTENSIONS": "OFF",
+                "CMAKE_COLOR_DIAGNOSTICS": "ON"
             }
         },
         {
-            "name": "test",
-            "inherits": "default",
+            "name": "stm32f3-debug",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/gcc-arm-none-eabi.cmake",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "debug",
-                "CMAKE_PREFIX_PATH": "${sourceDir}/build/${presetName}/src/cmake"
+                "CMAKE_BUILD_TYPE": "debug"
             }
         },
         {
-            "name": "release",
-            "inherits": "default",
-            "toolchainFile": "${sourceDir}/cmake/gcc-arm-none-eabi.cmake",
+            "name": "stm32f3-release",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/gcc-arm-none-eabi.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "release"
+            }
+        },
+        {
+            "name": "apple-clang-debug",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "debug"
+            }
+        },
+        {
+            "name": "apple-clang-release",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "release"
             }
@@ -28,12 +57,77 @@
     ],
     "buildPresets": [
         {
-            "name": "test",
-            "configurePreset": "test"
+            "name": "base-build",
+            "hidden": true,
+            "jobs": 4
         },
         {
-            "name": "release",
-            "configurePreset": "release"
+            "name": "stm32f3-debug",
+            "inherits": "base-build",
+            "configurePreset": "stm32f3-debug"
+        },
+        {
+            "name": "stm32f3-release",
+            "inherits": "base-build",
+            "configurePreset": "stm32f3-release"
+        },
+        {
+            "name": "apple-clang-debug",
+            "inherits": "base-build",
+            "configurePreset": "apple-clang-debug"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "base-test",
+            "hidden": true,
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "noTestsAction": "error",
+                "stopOnFailure": true
+            }
+        },
+        {
+            "name": "apple-clang-debug",
+            "inherits": "base-test",
+            "configurePreset": "apple-clang-debug"
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "apple-clang-debug",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "apple-clang-debug"
+                },
+                {
+                    "type": "build",
+                    "name": "apple-clang-debug"
+                },
+                {
+                    "type": "test",
+                    "name": "apple-clang-debug"
+                }
+            ]
+        },
+        {
+            "name": "stm32f3-debug",
+            "$comment": [
+                "NOTE: the stm32f3 toolchain workflow simply attempts to compile the library using the appropriate cross compiler. comprehensive tests are run on the host, and so should use a host machine workflow"
+            ],
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "stm32f3-debug"
+                },
+                {
+                    "type": "build",
+                    "name": "stm32f3-debug"
+                }
+            ]
         }
     ]
 }

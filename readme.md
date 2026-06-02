@@ -4,6 +4,18 @@
 
 c/c++ driver for the `mpu6050` 6-DoF accelerometer and gyro which uses the `stm32` HAL library
 
+## NEW cmake presets
+
+build and run tests on the host:
+```bash
+$ cmake --workflow apple-clang-debug
+```
+
+cross-compile the library using the `stm32f3` toolchain
+```bash
+$ cmake --workflow stm32f3-debug
+```
+
 ## notes for compiling and uploading the example code to the device
 
 the `cmake` build configuration uses presets, so examine the `CMakePresets.json` file for details, or use `cmake --list-presets`. usually, the `debug` preset is used for development, as shown in the example invocations below.
