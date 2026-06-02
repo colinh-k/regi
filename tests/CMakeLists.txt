@@ -1,4 +1,4 @@
-# we will use google test. these configuration steps are copied from the google test documentation, using the latest git hash at the time of writing
+# these configuration steps are copied from the google test documentation, using the latest git hash at the time of writing
 include(FetchContent)
 FetchContent_Declare(
   googletest
@@ -20,16 +20,10 @@ target_link_libraries(all-tests
     GTest::gtest_main
 )
 
-# using these options, we do not have to write a main() fn in the test code
-include(GoogleTest)
-gtest_discover_tests(all-tests)
-
+# using these options, we do not have to write a main() fn in the test code.
 # when using auto-detected tests (ie with no custom main()), we have to force gtest to use colorful output with a flag
-# this helpful target runs the main test target
-# add_custom_target(run
-#     COMMAND
-#         $<TARGET_FILE:all-tests> --gtest_color=yes
-# )
-# add_dependencies(run
-#     all-tests
-# )
+include(GoogleTest)
+gtest_discover_tests(all-tests
+    EXTRA_ARGS
+        --gtest_color=yes
+)

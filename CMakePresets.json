@@ -43,7 +43,8 @@
             "inherits": "base-config",
             "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "debug"
+                "CMAKE_BUILD_TYPE": "debug",
+                "MPU6050_BUILD_TESTS": true
             }
         },
         {
@@ -51,7 +52,8 @@
             "inherits": "base-config",
             "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "release"
+                "CMAKE_BUILD_TYPE": "release",
+                "MPU6050_BUILD_TESTS": true
             }
         }
     ],
