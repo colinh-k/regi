@@ -8,6 +8,8 @@
 
 #include <print>
 
+#include <utility>
+
 auto foo(void) -> int;
 
 // TODO: should i mark most functions (with return values) as [[no_discard]] ?
@@ -37,6 +39,13 @@ enum class i2c_device_address : std::uint8_t
 // addresses on the device of user-accessible registers
 enum class register_address : std::uint8_t
 {
+    self_test_x = 0x0D,
+    self_test_y = 0x0E,
+    self_test_z = 0x0F,
+    self_test_a = 0x10,
+
+    sample_rate_divider = 0x19,
+
     // each acceleration measurement is 2 bytes of data
     accelerometer_measurements_x_high = 0x3B,
     accelerometer_measurements_x_low = 0x3C,
@@ -65,6 +74,20 @@ static constexpr auto who_am_i = register_value_type{ 0x68 };
 // the default value of this register in the driver class's configuration
 static constexpr auto power_management_1 = register_value_type{ 0x40 };
 };  // namespace register_reset_values
+
+enum class sample_rate_divider : std::uint8_t
+{
+    // the device's sample rate is determined by dividing the gyro's output
+    // rate by this register's value (as an unsigned integer):
+    // sample_rate = gyro_output_rate / (1 + sample_rate_divider)
+    // NOTE: this register can take on any uint8_t value
+};
+
+enum class digital_low_pass_filter_mode : std::uint8_t
+{
+    accelerometer_bandwidth_260_hz = 0,
+    accelerometer_bandwidth_184_hz = 0,
+};
 
 enum class power_mode
 {
@@ -156,6 +179,34 @@ template <concepts::i2c_bus Bus> class mpu6050
     {
     }
 
+    // TODO: for now, this function performs the self-test for all 3 axes of
+    // both the gyro and accelerometer. provide an interface to test a subset
+    // of axes on either the gyro or accel. this way, we can accommodate users
+    // who dont need to test all axes for their application (but that is
+    // unusual, so i only support the full test for now)
+    // TODO: actually implement this (it is complex)
+    auto
+    perform_self_test()
+    {
+    }
+
+    // TODO: make a test that checks read-modify-write works properly
+    auto
+    set_sample_rate_divider(sample_rate_divider divider_value)
+        -> std::expected<void, error_code>
+    {
+        return read_modify_write_register(
+            register_address::sample_rate_divider, divider_value, 0b1111'1111);
+    }
+
+    auto
+    set_digital_low_pass_filter_mode(sample_rate_divider divider_value)
+        -> std::expected<void, error_code>
+    {
+        return read_modify_write_register(
+            register_address::sample_rate_divider, divider_value, 0b1111'1111);
+    }
+
     // NOTE: testing if the device is present can probably be implemented just
     // using the read functionality of the bus concept. or we could add a
     // constriant to that concept that requires it to have an is_present
@@ -203,8 +254,7 @@ template <concepts::i2c_bus Bus> class mpu6050
     // mode, since i cant seem to read any data. there might be a problem with
     // the read-modify-write command
     auto
-    set_power_mode(power_mode mode)
-        -> std::expected<void, error_code>
+    set_power_mode(power_mode mode) -> std::expected<void, error_code>
     {
         auto bits = std::uint8_t{ 0 };
         if (mode == power_mode::normal)
@@ -251,14 +301,9 @@ template <concepts::i2c_bus Bus> class mpu6050
 
 #if 0
     auto
-    set_clock_source(clock_source source)
+    set_clock_source(clock_source source) -> std::expected<void, error_code>
     {
         auto reg = std::to_underlying(source);
-
-        const auto status = HAL_I2C_Mem_Read(
-            m_i2c_handle, m_hal_i2c_address,
-            std::to_underlying(register_address::power_management_1),
-            sizeof(register_address), &reg, 1, HAL_MAX_DELAY);
 
         return status;
     }
@@ -325,32 +370,6 @@ template <concepts::i2c_bus Bus> class mpu6050
 #endif
     }
 
-#if 0
-    // read a contiguous group of register values, from address to (address +
-    // N)
-    // returns an array of values of registers whos address correspond to
-    // [address, address + 1, address + 2, ..., address + N - 1]
-    template <std::size_t N>
-    auto
-    read_registers(register_address address)
-        -> std::expected<std::array<register_value_type, N>, HAL_StatusTypeDef>
-    {
-        auto reg = std::array<register_value_type, N>{};
-        const auto status = HAL_I2C_Mem_Read(
-            m_i2c_handle, m_hal_i2c_address, std::to_underlying(address),
-            sizeof(register_address), reg.data(), reg.size(), HAL_MAX_DELAY);
-
-        if (status == HAL_OK)
-        {
-            return reg;
-        }
-        else
-        {
-            return std::unexpected(status);
-        }
-    }
-#endif
-
     auto
     write_registers(register_address address,
                     std::span<const std::uint8_t> data)
@@ -386,15 +405,6 @@ template <concepts::i2c_bus Bus> class mpu6050
         data = static_cast<std::uint8_t>(((data) & ~mask) | value);
         return this->write_registers(
             address, std::span<const std::uint8_t>{ &data, 1 });
-#if 0
-        auto reg = read_register(address);
-        if (!reg.has_value())
-        {
-            return reg.error();
-        }
-        *reg = static_cast<std::uint8_t>(((*reg) & ~mask) | value);
-        return write_register(address, *reg);
-#endif
     }
 
   private:
