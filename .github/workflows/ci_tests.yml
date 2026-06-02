@@ -23,7 +23,7 @@ jobs:
 
     steps:
     - name: 'checkout source code'
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: 'run workflow preset'
       run: cmake --workflow ${{ matrix.presets.preset }}
