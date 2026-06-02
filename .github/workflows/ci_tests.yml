@@ -25,7 +25,5 @@ jobs:
     - name: 'checkout source code'
       uses: actions/checkout@v4
 
-    - name: 'setup build environment'
-
     - name: 'run workflow preset'
       run: cmake --workflow ${{ matrix.presets.preset }}
