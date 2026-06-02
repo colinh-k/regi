@@ -1,0 +1,31 @@
+name: 'ci tests'
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  cmake-preset-workflows:
+    runs-on: ${{ matrix.presets.runner }}
+
+    name: 'preset ${{ matrix.presets.preset }} on ${{ matrix.presets.runner }}'
+
+    strategy:
+      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
+      fail-fast: false
+
+      matrix:
+          presets:
+            - preset: apple-clang-debug
+              runner: macos-latest
+
+    steps:
+    - name: 'checkout source code'
+      uses: actions/checkout@v4
+
+    - name: 'setup build environment'
+
+    - name: 'run workflow preset'
+      run: cmake --workflow ${{ matrix.presets.preset }}
