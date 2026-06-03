@@ -3,12 +3,16 @@ set(CMAKE_SYSTEM_PROCESSOR arm)
 
 # TODO: since this file is used when building a library, i think we could possibly pass different compiler flags, since the result is not an executable.
 
-set(TOOLCHAIN_PATH "/Users/colinhk/code/stm32/arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi")
-set(TOOLCHAIN_PREFIX   ${TOOLCHAIN_PATH}/bin/arm-none-eabi-)
+if (NOT DEFINED ENV{TOOLCHAIN_PATH})
+    message(FATAL_ERROR "'TOOLCHAIN_PATH' must be set to proceed with cross-compilation")
+endif()
+
+# set(TOOLCHAIN_PATH "/Users/colinhk/code/stm32/arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi")
+set(TOOLCHAIN_PREFIX   $ENV{TOOLCHAIN_PATH}/bin/arm-none-eabi-)
 
 # this tells cmake where to find system header files. without this, cmake would use the host's system headers, which are not used in cross compilation.
 # TODO: allow the user to customize this location, since they may have the toolchain installed elsewhere
-set(CMAKE_SYSROOT ${TOOLCHAIN_PATH}/arm-none-eabi/)
+set(CMAKE_SYSROOT $ENV{TOOLCHAIN_PATH}/arm-none-eabi/)
 
 set(CMAKE_C_COMPILER_ID   GNU)
 set(CMAKE_CXX_COMPILER_ID GNU)

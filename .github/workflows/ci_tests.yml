@@ -1,29 +1,50 @@
-name: 'ci tests'
+name: ci tests
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   cmake-preset-workflows:
-    runs-on: ${{ matrix.presets.runner }}
-
-    name: 'preset ${{ matrix.presets.preset }} on ${{ matrix.presets.runner }}'
+    name: preset ${{ matrix.preset }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
 
     strategy:
       # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
       fail-fast: false
 
+      # we want to run the cross compiler workflow on every platform we plan to support. additionally, we want to build and run the tests built for the hosts using host compilers, which requires specific host-toolchain combinations
       matrix:
-          presets:
-            - preset: apple-clang-debug
-              runner: macos-latest
+        os:
+          - macos-latest
+          - ubuntu-latest
+        toolchain-prefix:
+          - stm32f3
+        preset:
+          - ${{ matrix.toolchain-prefix }}-debug
+          - ${{ matrix.toolchain-prefix }}-release
+        include:
+          - os: macos-latest
+            toolchain-prefix:
+              - apple-clang
+          - os: ubuntu-latest
+            toolchain-prefix:
+              - gcc
 
     steps:
-    - name: 'checkout source code'
-      uses: actions/checkout@v6
+      - name: checkout source code
+        uses: actions/checkout@v6
 
-    - name: 'run workflow preset'
-      run: cmake --workflow ${{ matrix.presets.preset }}
+        # only stm32f3 toolchain uses this arm cross compiler.
+        # NOTE: we set the TOOLCHAIN_PATH environment var required by the arm-none-eabi-gcc.cmake file to the path of the installed cross compiler
+      - name: install arm gnu toolchain (arm-none-eabi-gcc) for cross-compiling
+        if: matrix.toolchain-prefix == 'stm32f3'
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: "latest"
+          path-env-var: TOOLCHAIN_PATH
+
+      - name: run workflow preset
+        run: cmake --workflow ${{ matrix.preset }}
