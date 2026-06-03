@@ -28,11 +28,9 @@ jobs:
           - release
         include:
           - os: macos-latest
-            preset-prefix:
-              - apple-clang
+            preset-prefix: apple-clang
           - os: ubuntu-latest
-            preset-prefix:
-              - gcc
+            preset-prefix: gcc
 
     steps:
       - name: checkout source code
