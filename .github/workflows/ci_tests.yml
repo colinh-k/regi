@@ -8,7 +8,8 @@ on:
 
 jobs:
   cmake-preset-workflows:
-    name: preset ${{ matrix.preset }} on ${{ matrix.os }}
+    # TODO: is there some way to set ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }} once ? that would be conveneient since we use it in a couple places
+    name: preset ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -20,17 +21,17 @@ jobs:
         os:
           - macos-latest
           - ubuntu-latest
-        toolchain-prefix:
+        preset-prefix:
           - stm32f3
-        preset:
-          - ${{ matrix.toolchain-prefix }}-debug
-          - ${{ matrix.toolchain-prefix }}-release
+        preset-suffix:
+          - debug
+          - release
         include:
           - os: macos-latest
-            toolchain-prefix:
+            preset-prefix:
               - apple-clang
           - os: ubuntu-latest
-            toolchain-prefix:
+            preset-prefix:
               - gcc
 
     steps:
@@ -40,11 +41,11 @@ jobs:
         # only stm32f3 toolchain uses this arm cross compiler.
         # NOTE: we set the TOOLCHAIN_PATH environment var required by the arm-none-eabi-gcc.cmake file to the path of the installed cross compiler
       - name: install arm gnu toolchain (arm-none-eabi-gcc) for cross-compiling
-        if: matrix.toolchain-prefix == 'stm32f3'
+        if: matrix.preset-prefix == 'stm32f3'
         uses: carlosperate/arm-none-eabi-gcc-action@v1
         with:
           release: "latest"
           path-env-var: TOOLCHAIN_PATH
 
       - name: run workflow preset
-        run: cmake --workflow ${{ matrix.preset }}
+        run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
