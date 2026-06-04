@@ -270,9 +270,7 @@ template <concepts::i2c_bus Bus> class mpu6050
         }
         else
         {
-            // TODO: is this good practice ? can the compiler instead tell us
-            // if we exhausted the enum options ?
-            std::unreachable();
+            return std::unexpected(error_code::error);
         }
 
         return read_modify_write_register(register_address::power_management_1,
