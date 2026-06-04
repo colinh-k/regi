@@ -23,14 +23,17 @@ jobs:
           - ubuntu-latest
         preset-prefix:
           - stm32f3
+          - apple-clang
+          - gcc
         preset-suffix:
           - debug
           - release
-        include:
+        exclude:
           - os: macos-latest
-            preset-prefix: apple-clang
-          - os: ubuntu-latest
             preset-prefix: gcc
+
+          - os: ubuntu-latest
+            preset-prefix: apple-clang
 
     steps:
       - name: checkout source code
@@ -43,7 +46,7 @@ jobs:
         uses: carlosperate/arm-none-eabi-gcc-action@v1
         with:
           release: "latest"
-          path-env-var: TOOLCHAIN_PATH
+          # path-env-var: TOOLCHAIN_PATH
 
       - name: run workflow preset
         run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}

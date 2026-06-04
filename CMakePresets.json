@@ -1,13 +1,5 @@
 {
     "version": 10,
-    "$comment": [
-        "using $comment requires at least version 10.",
-        "using workflowPresets requires at least version 6.",
-        "",
-        "NOTE: the stm32f3-* presets compile with the gcc cross compiler with apprpriate flags for the f3 mcu. this tests that the library will successfully cross compile.",
-        "NOTE: the apple-clang-* presets compile with the clang compiler on a host computer with a bunch of useful flags to facilitate catching mistakes. this enables us to write tests targeting the host machine so we can test behavior more easily",
-        "USAGE: 'cmake --workflow apple-clang-debug' [build and run the tests on the host]"
-    ],
     "configurePresets": [
         {
             "name": "base-config",
@@ -31,29 +23,12 @@
             }
         },
         {
-            "name": "stm32f3-release",
-            "inherits": "base-config",
-            "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi-gcc.cmake",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "release"
-            }
-        },
-        {
             "name": "apple-clang-debug",
             "inherits": "base-config",
             "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "debug",
-                "MPU6050_BUILD_TESTS": true
-            }
-        },
-        {
-            "name": "apple-clang-release",
-            "inherits": "base-config",
-            "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "release",
-                "MPU6050_BUILD_TESTS": true
+                "PROJECT_ENABLE_TESTING": true
             }
         },
         {
@@ -62,7 +37,24 @@
             "toolchainFile": "${sourceDir}/cmake/toolchains/gcc.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "debug",
-                "MPU6050_BUILD_TESTS": true
+                "PROJECT_ENABLE_TESTING": true
+            }
+        },
+        {
+            "name": "stm32f3-release",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi-gcc.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "release"
+            }
+        },
+        {
+            "name": "apple-clang-release",
+            "inherits": "base-config",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/apple-clang.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "release",
+                "PROJECT_ENABLE_TESTING": true
             }
         },
         {
@@ -71,7 +63,7 @@
             "toolchainFile": "${sourceDir}/cmake/toolchains/gcc.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "release",
-                "MPU6050_BUILD_TESTS": true
+                "PROJECT_ENABLE_TESTING": true
             }
         }
     ],
@@ -84,12 +76,8 @@
         {
             "name": "stm32f3-debug",
             "inherits": "base-build",
-            "configurePreset": "stm32f3-debug"
-        },
-        {
-            "name": "stm32f3-release",
-            "inherits": "base-build",
-            "configurePreset": "stm32f3-release"
+            "configurePreset": "stm32f3-debug",
+            "verbose": true
         },
         {
             "name": "apple-clang-debug",
@@ -97,14 +85,19 @@
             "configurePreset": "apple-clang-debug"
         },
         {
-            "name": "apple-clang-release",
-            "inherits": "base-build",
-            "configurePreset": "apple-clang-release"
-        },
-        {
             "name": "gcc-debug",
             "inherits": "base-build",
             "configurePreset": "gcc-debug"
+        },
+        {
+            "name": "stm32f3-release",
+            "inherits": "base-build",
+            "configurePreset": "stm32f3-release"
+        },
+        {
+            "name": "apple-clang-release",
+            "inherits": "base-build",
+            "configurePreset": "apple-clang-release"
         },
         {
             "name": "gcc-release",
@@ -130,14 +123,14 @@
             "configurePreset": "apple-clang-debug"
         },
         {
-            "name": "apple-clang-release",
-            "inherits": "base-test",
-            "configurePreset": "apple-clang-release"
-        },
-        {
             "name": "gcc-debug",
             "inherits": "base-test",
             "configurePreset": "gcc-debug"
+        },
+        {
+            "name": "apple-clang-release",
+            "inherits": "base-test",
+            "configurePreset": "apple-clang-release"
         },
         {
             "name": "gcc-release",
@@ -146,6 +139,19 @@
         }
     ],
     "workflowPresets": [
+        {
+            "name": "stm32f3-debug",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "stm32f3-debug"
+                },
+                {
+                    "type": "build",
+                    "name": "stm32f3-debug"
+                }
+            ]
+        },
         {
             "name": "apple-clang-debug",
             "steps": [
@@ -181,18 +187,15 @@
             ]
         },
         {
-            "name": "stm32f3-debug",
-            "$comment": [
-                "NOTE: the stm32f3 toolchain workflow simply attempts to compile the library using the appropriate cross compiler. comprehensive tests are run on the host, and so should use a host machine workflow"
-            ],
+            "name": "stm32f3-release",
             "steps": [
                 {
                     "type": "configure",
-                    "name": "stm32f3-debug"
+                    "name": "stm32f3-release"
                 },
                 {
                     "type": "build",
-                    "name": "stm32f3-debug"
+                    "name": "stm32f3-release"
                 }
             ]
         },
@@ -227,22 +230,6 @@
                 {
                     "type": "test",
                     "name": "gcc-release"
-                }
-            ]
-        },
-        {
-            "name": "stm32f3-release",
-            "$comment": [
-                "NOTE: the stm32f3 toolchain workflow simply attempts to compile the library using the appropriate cross compiler. comprehensive tests are run on the host, and so should use a host machine workflow"
-            ],
-            "steps": [
-                {
-                    "type": "configure",
-                    "name": "stm32f3-release"
-                },
-                {
-                    "type": "build",
-                    "name": "stm32f3-release"
                 }
             ]
         }

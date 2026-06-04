@@ -16,6 +16,13 @@ cross-compile the library using the `stm32f3` toolchain
 $ cmake --workflow stm32f3-debug
 ```
 
+### cmake notes
+
+- use `cmake --build <build-dir> -LAH` to list all the available `option()` settings. use `-LH` to omit `option()` settings marked as 'advanced'
+- [this](https://discourse.cmake.org/t/looking-for-general-advice-on-using-toolchain-files/4596) is a forum post asking exactly the questions i have about cmake toolchain files. BUT IT REMAINS UNANSWERED !!!!
+
+- TODO: summarize and document all the cmake build/configure options available, eg `"PROJECT_ENABLE_WARNINGS_AS_ERRORS": true` in the preset file
+
 ## notes for compiling and uploading the example code to the device
 
 the `cmake` build configuration uses presets, so examine the `CMakePresets.json` file for details, or use `cmake --list-presets`. usually, the `debug` preset is used for development, as shown in the example invocations below.

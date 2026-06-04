@@ -4,31 +4,60 @@
 set(CMAKE_C_COMPILER cc)
 set(CMAKE_CXX_COMPILER c++)
 
-# these must be passed to both compiler and linker
-set(TOOLCHAIN_SANITIZER_FLAGS -fsanitize=address,pointer-compare,pointer-subtract,undefined)
-
-# define these in a variable so the target library can use them, but dont apply them to the engire build system since 3rd pary libraries might emit spurious warnings when compiled with these strict flags
-set(TOOLCHAIN_WARNING_FLAGS -Wall -Wextra -Wshadow -Wpedantic -Wconversion -Werror)
+# configure sanitizers for this toolchain
+# TODO: wrap each of these sanitizer names around a check to see if a corresponding option is set, ie ENABLE_SANITIZER_ADDRESS for 'address' sanitizer. this lets the user select which sanitizers to add at configure time. (note: i wrote it in this verbose way to make it easier to add those checks later, instead of just writing the santizer flags with this short list of known flags)
+set(TOOLCHAIN_SANITIZERS "")
+list(APPEND TOOLCHAIN_SANITIZERS "address")
+list(APPEND TOOLCHAIN_SANITIZERS "undefined")
+list(APPEND TOOLCHAIN_SANITIZERS "pointer-compare")
+list(APPEND TOOLCHAIN_SANITIZERS "pointer-subtract")
+list(JOIN TOOLCHAIN_SANITIZERS "," TOOLCHAIN_SANITIZERS_LIST)
+if(TOOLCHAIN_SANITIZERS_LIST)
+    set(TOOLCHAIN_SANITIZER_FLAGS -fsanitize=${TOOLCHAIN_SANITIZERS_LIST})
+endif()
 
 add_compile_options(
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-flto>"
+    $<$<CONFIG:debug>:-O0>
+    $<$<CONFIG:debug>:-g3>
 
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall>"
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Wextra>"
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Wshadow>"
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Wpedantic>"
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Wconversion>"
-    # "$<$<COMPILE_LANGUAGE:C,CXX>:-Werror>"
+    $<$<CONFIG:release>:-O3>
+    $<$<CONFIG:release>:-g0>
 
-    # NOTE: we can either enable "-fsanitize=thread" xor these sanitizers
-    "$<$<COMPILE_LANGUAGE:C,CXX>:${TOOLCHAIN_SANITIZER_FLAGS}>"
+    -Wall
+    -Wextra
+    -Wshadow
+    # warn for potential performance problem casts
+    -Wcast-align
+    -Wunused
+    -Wpedantic
+    -Wconversion
+    -Wsign-conversion
+    -Wnull-dereference
+    # warn if float is implicit promoted to double
+    -Wdouble-promotion
+    # warn on security issues around functions that format output (ie printf)
+    -Wformat=2
+    -Wtype-limits
+    -Wno-unused-parameter
+    -Wno-error=unused-parameter
+    # disable abi warnings as we always compile the whole programm and do not link precompiled libraries
+    -Wno-psabi
+    # warn the user if a class with virtual functions has a non-virtual destructor.
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wold-style-cast>"
+    # warn if you overload (not override) a virtual function
+    "$<$<COMPILE_LANGUAGE:CXX>:-Woverloaded-virtual>"
+
+    # clang-specific warnings
+    -Wno-unused-private-field
+    -Wno-error=unused-private-field
+
+    # NOTE: it seems we cannot use option() or cache variables in a toolchain file. so, we just have to assume the user will pass this var in
+    # TODO: a potential solution: define the option() AFTER the toolchain file gets processed, ie after project() call in the main cmake list
+    $<$<BOOL:${PROJECT_ENABLE_WARNINGS_AS_ERRORS}>:-Werror>
+
+    ${TOOLCHAIN_SANITIZER_FLAGS}
 )
 add_link_options(
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-flto>"
-    "$<$<COMPILE_LANGUAGE:C,CXX>:${TOOLCHAIN_SANITIZER_FLAGS}>"
+    ${TOOLCHAIN_SANITIZER_FLAGS}
 )
-
-set(CMAKE_C_FLAGS_DEBUG   "-O0 -g3")
-set(CMAKE_C_FLAGS_RELEASE "-O3 -g0")
-set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g3")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3 -g0")

@@ -13,11 +13,6 @@ target_sources(mpu6050.mpu6050
     PRIVATE
         mpu6050.cpp
 )
-# turn on strict warnings just for this library, so 3rd party code doesn't have to compile with strict warnings
-target_compile_options(mpu6050.mpu6050
-    PRIVATE
-        ${TOOLCHAIN_WARNING_FLAGS}
-)
 # target_include_directories(mpu6050
 #     PUBLIC
 #         ${CMAKE_SOURCE_DIR}/include
