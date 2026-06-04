@@ -2,7 +2,10 @@
 
 ## description
 
-c/c++ driver for the `mpu6050` 6-DoF accelerometer and gyro which uses the `stm32` HAL library
+platform-agnostic c++ driver for the `mpu6050` 6-DoF accelerometer and gyroscope
+
+### note on c++ code and compatibility with compilers on github CI runners
+it seems the ubuntu-latest runner only has gcc13, so we cant use some of the latest c++23 features, which is a bummer. a solution would be to configure the CI run environment to install the latest gcc before building. for now, i will refrain from using c++ features that cant compile with gcc13
 
 ## NEW cmake presets
 

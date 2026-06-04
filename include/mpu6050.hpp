@@ -6,10 +6,6 @@
 #include <expected>
 #include <span>
 
-#include <print>
-
-#include <utility>
-
 auto foo(void) -> int;
 
 // TODO: should i mark most functions (with return values) as [[no_discard]] ?
