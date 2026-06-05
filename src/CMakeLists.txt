@@ -13,6 +13,12 @@ target_sources(mpu6050.mpu6050
     PRIVATE
         mpu6050.cpp
 )
+# NOTE: this enable headers to be verified with the compiler, even if they are not directly included in any part of the project
+set_target_properties(mpu6050.mpu6050
+    PROPERTIES
+        VERIFY_INTERFACE_HEADER_SETS
+            ON
+)
 # target_include_directories(mpu6050
 #     PUBLIC
 #         ${CMAKE_SOURCE_DIR}/include
