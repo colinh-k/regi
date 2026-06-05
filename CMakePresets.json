@@ -76,8 +76,7 @@
         {
             "name": "stm32f3-debug",
             "inherits": "base-build",
-            "configurePreset": "stm32f3-debug",
-            "verbose": true
+            "configurePreset": "stm32f3-debug"
         },
         {
             "name": "apple-clang-debug",
