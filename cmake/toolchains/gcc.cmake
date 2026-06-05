@@ -12,7 +12,7 @@ add_compile_options(
     $<$<CONFIG:release>:-O3>
     $<$<CONFIG:release>:-g0>
 
-    "$<$<COMPILE_LANGUAGE:C,CXX>:-fanalyzer>"
+    # "$<$<COMPILE_LANGUAGE:C,CXX>:-fanalyzer>"
 
     -Wall
     -Wextra

@@ -176,10 +176,10 @@ template <concepts::i2c_bus Bus> class mpu6050
     }
 
     // TODO: for now, this function performs the self-test for all 3 axes of
-    // both the gyro and accelerometer. provide an interface to test a subset
-    // of axes on either the gyro or accel. this way, we can accommodate users
-    // who dont need to test all axes for their application (but that is
-    // unusual, so i only support the full test for now)
+    // both the gyro and accelerometer. in future, provide an interface to test
+    // a subset of axes on either the gyro or accel. this way, we can
+    // accommodate users who dont need to test all axes for their application
+    // (but that is unusual, so i only support the full test for now)
     // TODO: actually implement this (it is complex)
     auto
     perform_self_test()
