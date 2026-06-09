@@ -1,0 +1,115 @@
+#include "regi.hpp"
+#include <cstdint>
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <numeric>
+
+// TODO: make tests for every type of unsigned integral available just to be
+// sure it works. it should be easy to write a big loop that checks a bunch of
+// different mask ranges for each unsigned integral type
+
+TEST(regi_tests, make_contiguous_bit_mask_basic)
+{
+    const auto mask = regi::make_contiguous_bit_mask<std::uint8_t, 3, 1>();
+
+    ASSERT_EQ(mask, 0b0000'1110);
+}
+
+TEST(regi_tests, make_contiguous_bit_mask_full_range)
+{
+    const auto mask = regi::make_contiguous_bit_mask<std::uint16_t, 15, 0>();
+
+    ASSERT_EQ(mask, 0b1111'1111'1111'1111);
+}
+
+TEST(regi_tests, bit_range_mask)
+{
+    // test out some arbitrary combinations
+    using A = regi::bit_range<std::uint8_t, 5, 3>;
+    using B = regi::bit_range<std::uint8_t, 7, 0>;
+    using C = regi::bit_range<std::uint16_t, 15, 1>;
+
+    ASSERT_EQ(A::mask, 0b0011'1000);
+    ASSERT_EQ(B::mask, 0b1111'1111);
+    ASSERT_EQ(C::mask, 0b1111'1111'1111'1110);
+}
+
+TEST(regi_tests, bit_range_read)
+{
+    using A = regi::bit_range<std::uint8_t, 5, 3>;
+    const auto value1 = std::uint8_t{ 0b1111'1111 };
+    const auto value2 = std::uint8_t{ 0b0000'0000 };
+    const auto value3 = std::uint8_t{ 0b0011'1000 };
+    const auto value4 = std::uint8_t{ 0b0010'1000 };
+    const auto value5 = std::uint8_t{ 0b0010'1010 };
+
+    ASSERT_EQ(A::read_range(value1), 0b0000'0111);
+    ASSERT_EQ(A::read_range(value2), 0b0000'0000);
+    ASSERT_EQ(A::read_range(value3), 0b0000'0111);
+    ASSERT_EQ(A::read_range(value4), 0b0000'0101);
+    ASSERT_EQ(A::read_range(value5), 0b0000'0101);
+}
+
+// TODO: test for idempotency
+TEST(regi_tests, bit_range_write)
+{
+    using A = regi::bit_range<std::uint8_t, 6, 2>;
+    auto target1 = std::uint8_t{ 0b1111'1111 };
+    const auto value1 = std::uint8_t{ 0b0000'0000 };
+    auto target2 = std::uint8_t{ 0b1111'1111 };
+    const auto value2 = std::uint8_t{ 0b0000'1011 };
+    auto target3 = std::uint8_t{ 0b1111'0000 };
+    const auto value3 = std::uint8_t{ 0b0001'0100 };
+
+    A::write_range(target1, value1);
+    ASSERT_EQ(target1, 0b1000'0011);
+
+    A::write_range(target2, value2);
+    ASSERT_EQ(target2, 0b1010'1111);
+
+    A::write_range(target3, value3);
+    ASSERT_EQ(target3, 0b1101'0000);
+}
+
+struct MyBus
+{
+    static std::array<std::uint8_t, 10> my_registers;
+
+    template <std::uint8_t Mask>
+    static auto
+    read(std::uint8_t address) -> std::expected<std::uint8_t, regi::bus_error>
+    {
+        return my_registers[address];
+    }
+
+    // if bit i of Mask is 0, then bit i of the register value at given address
+    // should be cleared before returning.
+    template <std::uint8_t Mask>
+    static auto
+    write(std::uint8_t address, auto value)
+        -> std::expected<void, regi::bus_error>
+    {
+        // TODO: using the Mask information, we can check if we are asked to
+        // write the entire register. if so, then we can skip doing a read
+        // first since we are about to overwrite all bits in the register. if
+        // the mask says we only need to write a strict subset of bits, then we
+        // will have to do a full read-modify-write
+        my_registers[address] = value;
+    }
+};
+std::array<std::uint8_t, 10> MyBus::my_registers{};
+
+TEST(regi_tests, read)
+{
+    std::iota(std::begin(MyBus::my_registers), std::end(MyBus::my_registers),
+              0);
+
+    using A = regi::bit_range<std::uint8_t, 4, 3>;
+    using B = regi::bit_range<std::uint8_t, 7, 5>;
+    using R = regi::register_description<std::uint8_t, 0x03u, A, B>;
+
+    auto value = regi::read<R, MyBus>();
+
+    ASSERT_EQ(value, MyBus::my_registers[3]);
+}

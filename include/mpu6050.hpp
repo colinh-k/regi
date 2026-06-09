@@ -5,6 +5,9 @@
 #include <cstdint>
 #include <expected>
 #include <span>
+#include <stdexcept>
+
+#include "regi.hpp"
 
 auto foo(void) -> int;
 
@@ -41,6 +44,8 @@ enum class register_address : std::uint8_t
     self_test_a = 0x10,
 
     sample_rate_divider = 0x19,
+
+    gyroscope_configuration = 0x1B,
 
     // each acceleration measurement is 2 bytes of data
     accelerometer_measurements_x_high = 0x3B,
@@ -115,6 +120,14 @@ enum class clock_source : std::uint8_t
     stop = 7,
 };
 
+enum class gyroscope_full_scale_range : std::uint8_t
+{
+    pm_250_deg_per_sec = 0,
+    pm_500_deg_per_sec,
+    pm_1000_deg_per_sec,
+    pm_2000_deg_per_sec,
+};
+
 struct acceleration_data_raw
 {
     std::uint16_t x;
@@ -125,6 +138,10 @@ struct acceleration_data_raw
 namespace concepts
 {
 
+// TODO: this could be a generic/non-i2c bus concept if we remove the i2c
+// device address. in a concrete bus class, we could store the i2c address as a
+// static member and use it in the read/write implmentations, thereby freeing
+// us from having to mess with an extra i2c addr paramter
 template <typename T>
 concept i2c_bus = requires(T t,
                            i2c_device_address da,
@@ -181,11 +198,15 @@ template <concepts::i2c_bus Bus> class mpu6050
     // accommodate users who dont need to test all axes for their application
     // (but that is unusual, so i only support the full test for now)
     // TODO: actually implement this (it is complex)
+    //
+#if 0
     auto
     perform_self_test()
     {
     }
+#endif
 
+#if 0
     // TODO: make a test that checks read-modify-write works properly
     auto
     set_sample_rate_divider(sample_rate_divider divider_value)
@@ -202,6 +223,7 @@ template <concepts::i2c_bus Bus> class mpu6050
         return read_modify_write_register(
             register_address::sample_rate_divider, divider_value, 0b1111'1111);
     }
+#endif
 
     // NOTE: testing if the device is present can probably be implemented just
     // using the read functionality of the bus concept. or we could add a
@@ -283,8 +305,9 @@ template <concepts::i2c_bus Bus> class mpu6050
         // return status;
     }
 
+#if 0
     auto
-    set_wake_frequency([[maybe_unused]] wake_frequency freq)
+    set_wake_frequency(wake_frequency freq)
     {
     }
 
@@ -292,6 +315,7 @@ template <concepts::i2c_bus Bus> class mpu6050
     reset()
     {
     }
+#endif
 
 #if 0
     auto
@@ -302,6 +326,23 @@ template <concepts::i2c_bus Bus> class mpu6050
         return status;
     }
 #endif
+
+    auto
+    set_gyroscope_full_scale_range(gyroscope_full_scale_range range)
+        -> std::expected<void, error_code>
+    {
+        // using fs_sel = regi::bit_range<std::uint8_t, 4, 3>;
+        // using gyroscope_configuration_register
+        //     = regi::register_description<std::uint8_t, 0x1Bu, fs_sel>;
+        //
+        // auto R = gyroscope_configuration_register{};
+        // auto value = regi::read(R);
+        // fs_sel::set(value, 0b11);
+        // regi::write(R, value);
+
+        return read_modify_write_register(
+            register_address::gyroscope_configuration, range, 0b0001'1000);
+    }
 
     // TODO: for now, we always read all 3 axes when calling this fn.
     // performing a 'burst read' like this is preferred, since it guarantees

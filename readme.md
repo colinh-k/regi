@@ -64,6 +64,8 @@ $ cmake --build --preset debug
 - [](https://www.electronotics.com/static/datasheets/gy-521_mpu-6050_3-axis_gyroscope_and_acceleration_sensor_en_3.pdf)
 - [](https://mjwhite8119.github.io/Robots/mpu6050)
 
+- [cmake example project with cross-platform/mcu focus](https://github.com/Thurnheer/match3_embedded)
+
 ## debug/notes
 
 - problem: the hal i2c functions return i2c error code `AF`, which i think means there was no ack from the intended i2c device.

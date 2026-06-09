@@ -14,6 +14,7 @@ target_sources(all-tests
         set_power_mode.cpp
         combine_bytes.cpp
         read_acceleration_raw.cpp
+        regi.cpp
 )
 target_link_libraries(all-tests
     mpu6050::mpu6050
