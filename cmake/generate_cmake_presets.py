@@ -2,13 +2,39 @@
 
 import json
 import itertools
+import argparse
+import pathlib
 
 # since writing cmake presets by hand is quite repetitive (ie i have to specify build type for each platform), i decided to write this program to generate all of the various presets. the way i prefer writing presets follows a simple template, so it is easy to just generate all the platform/build type/toolchain/compiler options combinations
 
-OUTPUT_FILENAME = "./CMakePresets.json"
+"""
+old comments from the old presets file explaining some choices made:
+
+"$comment": [
+        "using $comment requires at least version 10.",
+        "using workflowPresets requires at least version 6.",
+        "",
+        "NOTE: the stm32f3-* presets compile with the gcc cross compiler with apprpriate flags for the f3 mcu. this tests that the library will successfully cross compile.",
+        "NOTE: the apple-clang-* presets compile with the clang compiler on a host computer with a bunch of useful flags to facilitate catching mistakes. this enables us to write tests targeting the host machine so we can test behavior more easily",
+        "USAGE: 'cmake --workflow apple-clang-debug' [build and run the tests on the host]"
+    ],
+
+"$comment": [
+                "NOTE: we must pass CMAKE_PROGRAM_PATH to tell the toolchain file where to look for the arm-none-eabi toolchain. it must be an ENV variable since cacheVariables are not loaded until after the toolchain file is processed",
+                "TODO: delete this. this path is only useful on my machine since i have a unique installation locatino for the cross-compiler. other users should specify their own arm-none-eabi location, or just install it in the normal places cmake will look for it"
+            ],
+            "environment": {
+                "CMAKE_PROGRAM_PATH": "/Users/colinhk/code/stm32/arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi/bin/"
+            }
 
 
-def main():
+"$comment": [
+                "NOTE: the stm32f3 toolchain workflow simply attempts to compile the library using the appropriate cross compiler. comprehensive tests are run on the host, and so should use a host machine workflow"
+            ],
+"""
+
+
+def main(args: argparse.Namespace):
     base_config = {
         "name": "base-config",
         "hidden": True,
@@ -32,8 +58,8 @@ def main():
 
     # specify the various configuration combinations
     build_types = ("debug", "release")
-    platform_names = ("stm32f3", "apple-clang", 'gcc')
-    toolchain_filenames = ("arm-none-eabi-gcc.cmake", "apple-clang.cmake", 'gcc.cmake')
+    platform_names = ("stm32f3", "apple-clang", "gcc")
+    toolchain_filenames = ("arm-none-eabi-gcc.cmake", "apple-clang.cmake", "gcc.cmake")
 
     configure_presets = [base_config]
     build_presets = [base_build]
@@ -98,11 +124,30 @@ def main():
 
     presets_json = json.dumps(presets_object, indent=4)
 
-    with open(OUTPUT_FILENAME, "w") as file:
-        file.write(presets_json)
+    if args.commit:
+        with args.filepath.open("w") as file:
+            file.write(presets_json)
 
-    print(f"finished writing cmake presets to {OUTPUT_FILENAME}")
+        print(
+            f"finished generating cmake presets.\nwriting to {args.filepath.resolve()}"
+        )
+    else:
+        print(f"generated presets string: (not saved to file)\n\n{presets_json}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="generate a CMake preset file with the given name"
+    )
+    parser.add_argument(
+        "filepath",
+        type=pathlib.Path,
+        help="name of file to which the generated preset json object is written. i think this path is relative to the directory from which this executable is invoked",
+    )
+    parser.add_argument(
+        "-c",
+        "--commit",
+        action="store_true",
+        help="if passed, actually perform the write to the file, overwriting any existing data in that file. otherwise, print the generated preset json object to the console",
+    )
+    main(parser.parse_args())
