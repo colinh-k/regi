@@ -102,14 +102,19 @@ std::array<std::uint8_t, 10> MyBus::my_registers{};
 
 TEST(regi_tests, read)
 {
-    std::iota(std::begin(MyBus::my_registers), std::end(MyBus::my_registers),
-              0);
+    constexpr auto address = 3u;
+    MyBus::my_registers[address] = 0b1001'1000;
 
     using A = regi::bit_range<std::uint8_t, 4, 3>;
     using B = regi::bit_range<std::uint8_t, 7, 5>;
-    using R = regi::register_description<std::uint8_t, 0x03u, A, B>;
+    using R = regi::register_description<std::uint8_t, address, A, B>;
 
-    auto value = regi::read<R, MyBus>();
+    const auto valueA = regi::read<R, MyBus, A>();
+    const auto valueB = regi::read<R, MyBus, B>();
 
-    ASSERT_EQ(value, MyBus::my_registers[3]);
+    ASSERT_TRUE(valueA.has_value());
+    ASSERT_EQ(*valueA, 0b0000'0011);
+
+    ASSERT_TRUE(valueB.has_value());
+    ASSERT_EQ(*valueB, 0b0000'0100);
 }
