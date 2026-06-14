@@ -7,10 +7,14 @@
 
 #include <expected>
 
+#include <tuple>
+
 // TODO: add funcionality to specify access policy of bit fields, ie readonly,
 // writeonly, etc. currently, everything is read-write
 // TODO: we could also model more complex access behavior, like write to clear
 // (? actually idk if this is a reasonable idea...)
+// TODO: see if we can replace some static_assert() calls with c++20 concepts
+// for nicer error messages
 
 // hardware register abstractions
 namespace regi
@@ -184,21 +188,48 @@ struct register_block
 // interface
 // TODO: shouldnt the return type be the same as the BitRange's storage type ?
 // so it can be an enum ?
-// TODO: shouldnt there be some kind of static check that the requested bit
-// range(s) all belong to the given register ?
-template <typename BitRange, typename Bus>
+// NOTE: to support multiple reads, we return a tuple (inside the
+// std::expected) of the bit ranges in order, so users should use structured
+// bindings to unpack
+// TODO: returning a tuple is error prone: the user must refer to values in the
+// same order as provided in the template parameter pack. it would be better to
+// return an object that can perform lookups by name or by id/tag (this would
+// require bit ranges to have an id/tag)
+template <typename Bus, typename... BitRanges>
 auto
-read() -> std::expected<
-    typename BitRange::register_description_type::storage_type,
-    bus_error>
+read()
+// -> std::expected<
+//     typename BitRanges::register_description_type::storage_type,
+//     bus_error>
 {
-    return Bus::template read<BitRange::mask>(
-               BitRange::register_description_type::address)
+    // TODO: add functionality to allow reading from multiple registers
+
+    // TODO: if we make register_description inherit from bit_range, we should
+    // add a note that register_descriptions are also accepted to perform a
+    // read
+    static_assert(sizeof...(BitRanges) > 0,
+                  "at least 1 bit range is required to perform a read");
+
+    using FirstBitRange = std::tuple_element_t<0, std::tuple<BitRanges...>>;
+    // NOTE: for now, we assume register_descriptions with the same address are
+    // equivalent.
+    // TODO: is there a better test to check all the ranges belong to the same
+    // register ?
+    static_assert(((BitRanges::register_description_type::address
+                    == FirstBitRange::register_description_type::address)
+                   and ...),
+                  "all bit ranges must belong to the same register for a read "
+                  "operation");
+
+    constexpr auto total_mask = (BitRanges::mask or ...);
+
+    return Bus::template read<total_mask>(
+               FirstBitRange::register_description_type::address)
         .transform(
             [](const auto reg_value)
             {
-                // read the bit range from the register value
-                return BitRange::get(reg_value);
+                // read each bit range from the register value
+                return std::tuple{ BitRanges::get(reg_value)... };
             });
 }
 

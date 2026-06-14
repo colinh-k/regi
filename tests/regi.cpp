@@ -164,24 +164,45 @@ std::array<std::uint8_t, 10> MyBus::my_registers{};
 //     ASSERT_EQ(*valueC, 0b0000'0111);
 // }
 
-namespace RegisterDefinitions
+namespace TestRegs
 {
 
-using gyroscope_configuration = regi::register_description<std::uint8_t, 5u>;
-using xg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 7>;
-using yg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 6>;
-using zg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 5>;
-using fs_sel = regi::bit_range<gyroscope_configuration, std::uint8_t, 4, 3>;
+using R1 = regi::register_description<std::uint8_t, 5u>;
+using A1 = regi::bit_range<R1, std::uint8_t, 7>;
+using B1 = regi::bit_range<R1, std::uint8_t, 6>;
+using C1 = regi::bit_range<R1, std::uint8_t, 5>;
+using D1 = regi::bit_range<R1, std::uint8_t, 4, 3>;
 
-};  // namespace RegisterDefinitions
+using R2 = regi::register_description<std::uint8_t, 7u>;
+using A2 = regi::bit_range<R2, std::uint8_t, 7>;
+using B2 = regi::bit_range<R2, std::uint8_t, 6>;
+using C2 = regi::bit_range<R2, std::uint8_t, 5>;
+using D2 = regi::bit_range<R2, std::uint8_t, 4, 3>;
+
+};  // namespace TestRegs
 
 TEST(regi, read_singular_bit_range)
 {
     MyBus::my_registers[5] = 0b0001'1000;
 
-    auto value = regi::read<RegisterDefinitions::fs_sel, MyBus>();
-    ASSERT_TRUE(value.has_value());
-    ASSERT_EQ(*value, 0b0000'0011);
+    auto actual = regi::read<MyBus, TestRegs::D1>();
+    ASSERT_TRUE(actual.has_value());
+    auto [D_value] = *actual;
+    ASSERT_EQ(D_value, 0b0000'0011);
+}
+
+TEST(regi, read_multiple_bit_ranges)
+{
+    MyBus::my_registers[5] = 0b1001'0000;
+
+    auto actual1 = regi::read<MyBus, TestRegs::A1, TestRegs::B1, TestRegs::C1,
+                             TestRegs::D1>();
+    ASSERT_TRUE(actual1.has_value());
+    auto [A1_value, B1_value, C1_value, D1_value] = *actual1;
+    ASSERT_EQ(A1_value, 0b0000'0001);
+    ASSERT_EQ(B1_value, 0b0000'0000);
+    ASSERT_EQ(C1_value, 0b0000'0000);
+    ASSERT_EQ(D1_value, 0b0000'0010);
 }
 
 #if 0
