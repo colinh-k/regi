@@ -174,34 +174,16 @@ struct register_description
     using storage_type = StorageType;
     using address_type = decltype(Address);
     static constexpr auto address = Address;
-
-    template <typename X>
-    static constexpr auto
-    make_read_request()
-    {
-    }
 };
 
 // a collection of registers all belonging to the same block, ie the same
 // peripheral, accessible on the same bus interface
-template <typename T, typename Bus, typename... RegisterDescriptions>
+template <typename Bus, typename... RegisterDescriptions>
     requires(register_bus<Bus, RegisterDescriptions> and ...)
 struct register_block
 {
     using bus_type = Bus;
 };
-
-template <typename RegisterBlock, typename Paths> struct read_request
-{
-};
-
-template <typename RegisterDescription, register_bus<RegisterDescription> Bus>
-auto
-read() -> std::expected<typename RegisterDescription::storage_type, bus_error>
-{
-    return Bus::template read<RegisterDescription::mask>(
-        RegisterDescription::address);
-}
 
 // returns the bits of BitRange from the given register, using the given bus
 // interface
@@ -209,11 +191,12 @@ read() -> std::expected<typename RegisterDescription::storage_type, bus_error>
 // so it can be an enum ?
 // TODO: shouldnt there be some kind of static check that the requested bit
 // range(s) all belong to the given register ?
-template <typename RegisterDescription, typename Bus, typename BitRange>
+template <typename RegisterBlock, typename BitRange>
 auto
 read() -> std::expected<typename BitRange::storage_type, bus_error>
 {
-    return Bus::template read<BitRange::mask>(RegisterDescription::address)
+    return RegisterBlock::bus_type::template read<BitRange::mask>(
+               RegisterBlock::address)
         .transform(
             [](const auto reg_value)
             {

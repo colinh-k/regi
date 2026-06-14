@@ -76,6 +76,12 @@ struct MyBus
 {
     static std::array<std::uint8_t, 10> my_registers;
 
+    static auto
+    reset()
+    {
+        // TODO: set my_registers to all 0s
+    }
+
     template <std::uint8_t Mask>
     static auto
     read(std::uint8_t address) -> std::expected<std::uint8_t, regi::bus_error>
@@ -98,23 +104,50 @@ struct MyBus
         my_registers[address] = value;
     }
 };
-std::array<std::uint8_t, 10> MyBus::my_registers{};
 
-TEST(regi_tests, read)
+// TEST(regi_tests, read_singular_field)
+// {
+//     constexpr auto address = 3u;
+//     MyBus::my_registers[address] = 0b1001'1000;
+//
+//     using A = regi::bit_range<std::uint8_t, 4, 3>;
+//     using B = regi::bit_range<std::uint8_t, 7, 5>;
+//     using R = regi::register_description<std::uint8_t, address, A, B>;
+//
+//     const auto valueA = regi::read<R, MyBus, A>();
+//     const auto valueB = regi::read<R, MyBus, B>();
+//
+//     ASSERT_TRUE(valueA.has_value());
+//     ASSERT_EQ(*valueA, 0b0000'0011);
+//
+//     ASSERT_TRUE(valueB.has_value());
+//     ASSERT_EQ(*valueB, 0b0000'0100);
+// }
+
+TEST(regi_tests, read_singular_field_via_register_block)
 {
-    constexpr auto address = 3u;
-    MyBus::my_registers[address] = 0b1001'1000;
+    constexpr auto address1 = 3u;
+    constexpr auto address2 = 5u;
+    MyBus::my_registers[address1] = 0b1001'1000;
+    MyBus::my_registers[address2] = 0b0000'1110;
 
     using A = regi::bit_range<std::uint8_t, 4, 3>;
     using B = regi::bit_range<std::uint8_t, 7, 5>;
-    using R = regi::register_description<std::uint8_t, address, A, B>;
+    using C = regi::bit_range<std::uint8_t, 3, 1>;
+    using R1 = regi::register_description<std::uint8_t, address1, A, B>;
+    using R2 = regi::register_description<std::uint8_t, address2, C>;
+    using K = regi::register_block<MyBus, R1, R2>;
 
-    const auto valueA = regi::read<R, MyBus, A>();
-    const auto valueB = regi::read<R, MyBus, B>();
+    const auto valueA = regi::read<K, A>();
+    const auto valueB = regi::read<K, B>();
+    const auto valueC = regi::read<K, C>();
 
     ASSERT_TRUE(valueA.has_value());
     ASSERT_EQ(*valueA, 0b0000'0011);
 
     ASSERT_TRUE(valueB.has_value());
     ASSERT_EQ(*valueB, 0b0000'0100);
+
+    ASSERT_TRUE(valueC.has_value());
+    ASSERT_EQ(*valueC, 0b0000'0111);
 }
