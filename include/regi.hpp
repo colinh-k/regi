@@ -7,18 +7,10 @@
 
 #include <expected>
 
-#include <algorithm>
-#include <array>
-
-// MetaProgramming Utils
-namespace mputils
-{
-
-template <typename... T> struct list
-{
-};
-
-};  // namespace mputils
+// TODO: add funcionality to specify access policy of bit fields, ie readonly,
+// writeonly, etc. currently, everything is read-write
+// TODO: we could also model more complex access behavior, like write to clear
+// (? actually idk if this is a reasonable idea...)
 
 // hardware register abstractions
 namespace regi
@@ -26,8 +18,10 @@ namespace regi
 
 // error code type returned by the bus when it cannot complete the io operation
 // TODO: add more generic error cases
-// TODO: is there some way to specify the error code type returned by the bus
-// concept functions ? (maybe a template parameter)
+// TODO: is there a way to let the user specify the bus error type (in the bus
+// concept below) ? (maybe a template parameter). if so, it would allow the
+// user to create their own types for their application, without having to rely
+// on this type
 enum class bus_error : std::uint8_t
 {
     error,
@@ -61,9 +55,9 @@ concept register_bus = requires(
     } -> std::same_as<std::expected<void, bus_error>>;
 };
 
-// creates a mask of integral type T in which the range of bits between index
-// MSB (most sig bit, ie leftmost) and index LSB (least sig bit, ie rightmost)
-// are set to 1; all other bits are 0.
+// creates a mask that fits in given storage type in which the range of bits
+// between index MSB (most sig bit, ie leftmost) and index LSB (least sig bit,
+// ie rightmost) are set to 1; all other bits are 0.
 // NOTE: MSB, LSB are 0-based indices, and they are inclusive
 template <std::unsigned_integral StorageType, std::size_t MSB, std::size_t LSB>
 [[nodiscard]] consteval auto
@@ -71,7 +65,7 @@ make_contiguous_bit_mask() -> StorageType
 {
     static_assert(std::numeric_limits<StorageType>::digits > MSB,
                   "the leftmost bit index (MSB) must be less than the number "
-                  "of bits in the underlying type T");
+                  "of bits in the underlying storage type");
     static_assert(MSB >= LSB, "MSB and LSB must define a non-empty range");
 
     // algorithm explanation:
@@ -100,21 +94,27 @@ make_contiguous_bit_mask() -> StorageType
 // TODO: i think we actually need the storage type for bit ranges, so we can
 // specify enum values. if an enum is provided, then reading or writing enum
 // values should work better with user code
-template <std::unsigned_integral StorageType,
+//
+// TODO: the user interface would be better if instead of requiring the user to
+// specify the register to which each bit range belongs, we require the user to
+// specify which bit ranges belong to the register descipriton during the
+// declaration of that register. this way we can avoid passing the register
+// type to each bit range, and instead only pass each bit range type once to
+// the register. the only issue is idk how to access the register descipriotn
+// from the bit range, ie the user will call read() on a field type, and we
+// must somehow determine which register to which the range belongs in order to
+// call read() on the bus and ultimately read the bit range value
+template <typename RegisterDescription,
+          std::unsigned_integral StorageType,
           std::size_t MSB,
-          std::size_t LSB,
-          has_mask... BitRanges>
+          std::size_t LSB = MSB>
 struct bit_range
 {
+    using register_description_type = RegisterDescription;
     using storage_type = StorageType;
-    using subranges_type_list = mputils::list<BitRanges...>;
 
     // NOTE: StorageType must be at least big enough to fit the range
     // [MSB,LSB]
-    // TODO: find some way to assert this is true. this way, we can provide a
-    // nicer compiler error message for the user. currently, the error happens
-    // inside the function, but the user probably doesnt know about those kinds
-    // of details, so it would be hard to diagnose
     // TODO: the mask calcualtion should probably be templated on the
     // register's storage type. the storage type for this bit range might be an
     // enum, so templating the mask allows it to be the same type as the
@@ -122,14 +122,11 @@ struct bit_range
     // operated on bitwise
     static constexpr auto mask
         = make_contiguous_bit_mask<StorageType, MSB, LSB>();
-    // assert that the subranges fit within this range
-    static_assert(((BitRanges::mask | ... | StorageType{ 0 }) & ~mask) == 0,
-                  "sub ranges must fit inside this range");
 
     // read the bits of this range from the given value. bits of this range
     // are shifted to align with the LSB of the storage type
     [[nodiscard]] static constexpr auto
-    read_range(StorageType value)
+    get(StorageType value)
     {
         return static_cast<StorageType>((value & mask) >> LSB);
     }
@@ -146,8 +143,11 @@ struct bit_range
     // target. this would require users to assign the return value back to
     // their target variable
     static constexpr auto
-    write_range(StorageType &target, StorageType value)
+    set(StorageType &target, StorageType value)
     {
+        // TODO: we should do (mask & (value << LSB)) instead of just (value <<
+        // LSB) so that the provided value is guaranteed to not affect other
+        // bits outside this range
         target = static_cast<StorageType>(
             static_cast<StorageType>(target & ~mask)
             | static_cast<StorageType>(value << LSB));
@@ -163,13 +163,8 @@ struct bit_range
 // address at runtime. idk if this is possible, but it would make the interface
 // more generic. for now, i dont need that kind of functionality
 template <std::unsigned_integral StorageType,
-          std::unsigned_integral auto Address,
-          has_mask... BitRanges>
+          std::unsigned_integral auto Address>
 struct register_description
-    : public bit_range<StorageType,
-                       std::numeric_limits<StorageType>::digits - 1,
-                       0,
-                       BitRanges...>
 {
     using storage_type = StorageType;
     using address_type = decltype(Address);
@@ -191,17 +186,19 @@ struct register_block
 // so it can be an enum ?
 // TODO: shouldnt there be some kind of static check that the requested bit
 // range(s) all belong to the given register ?
-template <typename RegisterBlock, typename BitRange>
+template <typename BitRange, typename Bus>
 auto
-read() -> std::expected<typename BitRange::storage_type, bus_error>
+read() -> std::expected<
+    typename BitRange::register_description_type::storage_type,
+    bus_error>
 {
-    return RegisterBlock::bus_type::template read<BitRange::mask>(
-               RegisterBlock::address)
+    return Bus::template read<BitRange::mask>(
+               BitRange::register_description_type::address)
         .transform(
             [](const auto reg_value)
             {
                 // read the bit range from the register value
-                return BitRange::read_range(reg_value);
+                return BitRange::get(reg_value);
             });
 }
 

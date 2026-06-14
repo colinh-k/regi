@@ -8,6 +8,14 @@
 // TODO: make tests for every type of unsigned integral available just to be
 // sure it works. it should be easy to write a big loop that checks a bunch of
 // different mask ranges for each unsigned integral type
+//
+// TODO: make tests that check what happens when setting a value in a bit range
+// where the value itself has bits that extend outside the bit range. the
+// expected behavior is that those bits do not get set, but we really should
+// check that
+//
+// TODO: write tests to verify making bit ranges with a single MSB parameter
+// (which should make a range with length 1)
 
 TEST(regi_tests, make_contiguous_bit_mask_basic)
 {
@@ -26,9 +34,10 @@ TEST(regi_tests, make_contiguous_bit_mask_full_range)
 TEST(regi_tests, bit_range_mask)
 {
     // test out some arbitrary combinations
-    using A = regi::bit_range<std::uint8_t, 5, 3>;
-    using B = regi::bit_range<std::uint8_t, 7, 0>;
-    using C = regi::bit_range<std::uint16_t, 15, 1>;
+    using R = regi::register_description<std::uint16_t, 0x00u>;
+    using A = regi::bit_range<R, std::uint8_t, 5, 3>;
+    using B = regi::bit_range<R, std::uint8_t, 7, 0>;
+    using C = regi::bit_range<R, std::uint16_t, 15, 1>;
 
     ASSERT_EQ(A::mask, 0b0011'1000);
     ASSERT_EQ(B::mask, 0b1111'1111);
@@ -37,24 +46,26 @@ TEST(regi_tests, bit_range_mask)
 
 TEST(regi_tests, bit_range_read)
 {
-    using A = regi::bit_range<std::uint8_t, 5, 3>;
+    using R = regi::register_description<std::uint16_t, 0x00u>;
+    using A = regi::bit_range<R, std::uint8_t, 5, 3>;
     const auto value1 = std::uint8_t{ 0b1111'1111 };
     const auto value2 = std::uint8_t{ 0b0000'0000 };
     const auto value3 = std::uint8_t{ 0b0011'1000 };
     const auto value4 = std::uint8_t{ 0b0010'1000 };
     const auto value5 = std::uint8_t{ 0b0010'1010 };
 
-    ASSERT_EQ(A::read_range(value1), 0b0000'0111);
-    ASSERT_EQ(A::read_range(value2), 0b0000'0000);
-    ASSERT_EQ(A::read_range(value3), 0b0000'0111);
-    ASSERT_EQ(A::read_range(value4), 0b0000'0101);
-    ASSERT_EQ(A::read_range(value5), 0b0000'0101);
+    ASSERT_EQ(A::get(value1), 0b0000'0111);
+    ASSERT_EQ(A::get(value2), 0b0000'0000);
+    ASSERT_EQ(A::get(value3), 0b0000'0111);
+    ASSERT_EQ(A::get(value4), 0b0000'0101);
+    ASSERT_EQ(A::get(value5), 0b0000'0101);
 }
 
 // TODO: test for idempotency
 TEST(regi_tests, bit_range_write)
 {
-    using A = regi::bit_range<std::uint8_t, 6, 2>;
+    using R = regi::register_description<std::uint16_t, 0x00u>;
+    using A = regi::bit_range<R, std::uint8_t, 6, 2>;
     auto target1 = std::uint8_t{ 0b1111'1111 };
     const auto value1 = std::uint8_t{ 0b0000'0000 };
     auto target2 = std::uint8_t{ 0b1111'1111 };
@@ -62,13 +73,13 @@ TEST(regi_tests, bit_range_write)
     auto target3 = std::uint8_t{ 0b1111'0000 };
     const auto value3 = std::uint8_t{ 0b0001'0100 };
 
-    A::write_range(target1, value1);
+    A::set(target1, value1);
     ASSERT_EQ(target1, 0b1000'0011);
 
-    A::write_range(target2, value2);
+    A::set(target2, value2);
     ASSERT_EQ(target2, 0b1010'1111);
 
-    A::write_range(target3, value3);
+    A::set(target3, value3);
     ASSERT_EQ(target3, 0b1101'0000);
 }
 
@@ -79,7 +90,7 @@ struct MyBus
     static auto
     reset()
     {
-        // TODO: set my_registers to all 0s
+        // TODO: set my_registers to all 0s, or something
     }
 
     template <std::uint8_t Mask>
@@ -104,6 +115,7 @@ struct MyBus
         my_registers[address] = value;
     }
 };
+std::array<std::uint8_t, 10> MyBus::my_registers{};
 
 // TEST(regi_tests, read_singular_field)
 // {
@@ -124,30 +136,62 @@ struct MyBus
 //     ASSERT_EQ(*valueB, 0b0000'0100);
 // }
 
-TEST(regi_tests, read_singular_field_via_register_block)
+// TEST(regi_tests, read_singular_field_via_register_block)
+// {
+//     constexpr auto address1 = 3u;
+//     constexpr auto address2 = 5u;
+//     MyBus::my_registers[address1] = 0b1001'1000;
+//     MyBus::my_registers[address2] = 0b0000'1110;
+//
+//     using A = regi::bit_range<std::uint8_t, 4, 3>;
+//     using B = regi::bit_range<std::uint8_t, 7, 5>;
+//     using C = regi::bit_range<std::uint8_t, 3, 1>;
+//     using R1 = regi::register_description<std::uint8_t, address1, A, B>;
+//     using R2 = regi::register_description<std::uint8_t, address2, C>;
+//     using K = regi::register_block<MyBus, R1, R2>;
+//
+//     const auto valueA = regi::read<K, A>();
+//     const auto valueB = regi::read<K, B>();
+//     const auto valueC = regi::read<K, C>();
+//
+//     ASSERT_TRUE(valueA.has_value());
+//     ASSERT_EQ(*valueA, 0b0000'0011);
+//
+//     ASSERT_TRUE(valueB.has_value());
+//     ASSERT_EQ(*valueB, 0b0000'0100);
+//
+//     ASSERT_TRUE(valueC.has_value());
+//     ASSERT_EQ(*valueC, 0b0000'0111);
+// }
+
+namespace RegisterDefinitions
 {
-    constexpr auto address1 = 3u;
-    constexpr auto address2 = 5u;
-    MyBus::my_registers[address1] = 0b1001'1000;
-    MyBus::my_registers[address2] = 0b0000'1110;
 
-    using A = regi::bit_range<std::uint8_t, 4, 3>;
-    using B = regi::bit_range<std::uint8_t, 7, 5>;
-    using C = regi::bit_range<std::uint8_t, 3, 1>;
-    using R1 = regi::register_description<std::uint8_t, address1, A, B>;
-    using R2 = regi::register_description<std::uint8_t, address2, C>;
-    using K = regi::register_block<MyBus, R1, R2>;
+using gyroscope_configuration = regi::register_description<std::uint8_t, 5u>;
+using xg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 7>;
+using yg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 6>;
+using zg_st = regi::bit_range<gyroscope_configuration, std::uint8_t, 5>;
+using fs_sel = regi::bit_range<gyroscope_configuration, std::uint8_t, 4, 3>;
 
-    const auto valueA = regi::read<K, A>();
-    const auto valueB = regi::read<K, B>();
-    const auto valueC = regi::read<K, C>();
+};  // namespace RegisterDefinitions
 
-    ASSERT_TRUE(valueA.has_value());
-    ASSERT_EQ(*valueA, 0b0000'0011);
+TEST(regi, read_singular_bit_range)
+{
+    MyBus::my_registers[5] = 0b0001'1000;
 
-    ASSERT_TRUE(valueB.has_value());
-    ASSERT_EQ(*valueB, 0b0000'0100);
-
-    ASSERT_TRUE(valueC.has_value());
-    ASSERT_EQ(*valueC, 0b0000'0111);
+    auto value = regi::read<RegisterDefinitions::fs_sel, MyBus>();
+    ASSERT_TRUE(value.has_value());
+    ASSERT_EQ(*value, 0b0000'0011);
 }
+
+#if 0
+
+using A = ValueHolder<0>;
+using B = ValueHolder<1>;
+using X = ValueHolderContainer<A, B>;
+
+// later
+
+std::cout << X::A::value << std::endl;
+
+#endif
