@@ -233,4 +233,26 @@ read()
             });
 }
 
+// NOTE: value is the value of the bit range that will be written (not shifted
+// to the range's position in the register)
+template <typename Bus, typename BitRange>
+auto
+write(typename BitRange::storage_type value)
+{
+    // TODO: when we implment access policies, check before writing that the
+    // requested configuration does not result in a read-modify-write if the
+    // register is write-only. a rmw happens when the mask does not extend to
+    // the entire register, so the bus will see that we do not touch some bits,
+    // which means the bus must first read the current register value so
+    // unintended bits do not get overwritten
+    // TODO: find out if it is guaranteed that all unsigned_integral types are
+    // initialzed to 0 with {} initialization (i think they are)
+    auto reg_value =
+        typename BitRange::register_description_type::storage_type{};
+    BitRange::set(reg_value, value);
+
+    return Bus::template write<BitRange::mask>(
+        BitRange::register_description_type::address, reg_value);
+}
+
 };  // namespace regi

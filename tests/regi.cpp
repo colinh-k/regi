@@ -85,7 +85,7 @@ TEST(regi_tests, bit_range_write)
 
 struct MyBus
 {
-    static std::array<std::uint8_t, 10> my_registers;
+    static inline std::array<std::uint8_t, 10> my_registers;
 
     static auto
     reset()
@@ -102,6 +102,11 @@ struct MyBus
 
     // if bit i of Mask is 0, then bit i of the register value at given address
     // should be cleared before returning.
+    // TODO: what does the above comment mean ?
+    // TODO: should we guarantee that (~Mask & value) == 0 ? ie, that the value
+    // only has bits set that are also set in the mask ? if we guarantee this,
+    // then the impleented of the bus doesnt have to perform that operation
+    // again
     template <std::uint8_t Mask>
     static auto
     write(std::uint8_t address, auto value)
@@ -112,10 +117,10 @@ struct MyBus
         // first since we are about to overwrite all bits in the register. if
         // the mask says we only need to write a strict subset of bits, then we
         // will have to do a full read-modify-write
-        my_registers[address] = value;
+        my_registers[address] = (my_registers[address] & ~Mask) | value;
+        return {};
     }
 };
-std::array<std::uint8_t, 10> MyBus::my_registers{};
 
 // TEST(regi_tests, read_singular_field)
 // {
@@ -196,13 +201,22 @@ TEST(regi, read_multiple_bit_ranges)
     MyBus::my_registers[5] = 0b1001'0000;
 
     auto actual1 = regi::read<MyBus, TestRegs::A1, TestRegs::B1, TestRegs::C1,
-                             TestRegs::D1>();
+                              TestRegs::D1>();
     ASSERT_TRUE(actual1.has_value());
     auto [A1_value, B1_value, C1_value, D1_value] = *actual1;
     ASSERT_EQ(A1_value, 0b0000'0001);
     ASSERT_EQ(B1_value, 0b0000'0000);
     ASSERT_EQ(C1_value, 0b0000'0000);
     ASSERT_EQ(D1_value, 0b0000'0010);
+}
+
+TEST(regi, write_singular_bit_range)
+{
+    MyBus::my_registers[5] = 0b1111'1111;
+
+    const auto actual = regi::write<MyBus, TestRegs::A1>(0);
+    ASSERT_TRUE(actual.has_value());
+    ASSERT_EQ(MyBus::my_registers[5], 0b0111'1111);
 }
 
 #if 0
