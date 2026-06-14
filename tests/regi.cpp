@@ -217,6 +217,32 @@ TEST(regi, write_singular_bit_range)
     const auto actual = regi::write<MyBus, TestRegs::A1>(0);
     ASSERT_TRUE(actual.has_value());
     ASSERT_EQ(MyBus::my_registers[5], 0b0111'1111);
+
+    MyBus::my_registers[5] = 0b1111'1111;
+
+    const auto actual2 = regi::write<MyBus, TestRegs::D1>(0b01);
+    ASSERT_TRUE(actual2.has_value());
+    ASSERT_EQ(MyBus::my_registers[5], 0b1110'1111);
+}
+
+TEST(regi, write_multiple_bit_ranges)
+{
+    MyBus::my_registers[5] = 0b1111'1111;
+
+    const auto actual = regi::write<MyBus, TestRegs::A1, TestRegs::B1,
+                                    TestRegs::C1, TestRegs::D1>(0, 0, 0, 0);
+    ASSERT_TRUE(actual.has_value());
+    ASSERT_EQ(MyBus::my_registers[5], 0b0000'0111);
+}
+
+TEST(regi, write_multiple_bit_ranges_more_interesting_pattern)
+{
+    MyBus::my_registers[5] = 0b1010'1101;
+
+    const auto actual = regi::write<MyBus, TestRegs::A1, TestRegs::B1,
+                                    TestRegs::D1>(0, 1, 0b10);
+    ASSERT_TRUE(actual.has_value());
+    ASSERT_EQ(MyBus::my_registers[5], 0b0111'0101);
 }
 
 #if 0
