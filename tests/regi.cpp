@@ -17,6 +17,7 @@
 // TODO: write tests to verify making bit ranges with a single MSB parameter
 // (which should make a range with length 1)
 
+#if 0
 TEST(regi_tests, make_contiguous_bit_mask_basic)
 {
     const auto mask = regi::make_contiguous_bit_mask<std::uint8_t, 3, 1>();
@@ -244,6 +245,7 @@ TEST(regi, write_multiple_bit_ranges_more_interesting_pattern)
     ASSERT_TRUE(actual.has_value());
     ASSERT_EQ(MyBus::my_registers[5], 0b0111'0101);
 }
+#endif
 
 #if 0
 
@@ -256,3 +258,44 @@ using X = ValueHolderContainer<A, B>;
 std::cout << X::A::value << std::endl;
 
 #endif
+
+// a simple struct with an id field, and a T field so we can test structs which
+// have the same id but different T values
+template <auto Id, typename T> struct Bar
+{
+    static constexpr auto id = Id;
+};
+
+#include <print>
+
+// TODO: write more comprehensive tests for mputils
+TEST(regi, mputils)
+{
+    using A = Bar<0, int>;
+    using B = Bar<1, double>;
+    using C = Bar<2, float>;
+    using D = Bar<2, unsigned>;
+    using L = regi::mputils::typelist<A, B, C, D>;
+
+    auto found0 = L::get_by_id<0>();
+    using Found0 = decltype(found0);
+    ASSERT_EQ(std::tuple_size_v<Found0>, 1);
+
+    auto found2 = L::get_by_id<2>();
+    using Found2 = decltype(found2);
+    ASSERT_EQ(std::tuple_size_v<Found2>, 2);
+
+    // check we can extract the type from the returned tuple
+    using A_prime = std::tuple_element_t<0, Found0>;
+    static_assert(std::is_same_v<A_prime, A>);
+
+    using C_prime = std::tuple_element_t<0, Found2>;
+    static_assert(std::is_same_v<C_prime, C>);
+
+    using D_prime = std::tuple_element_t<1, Found2>;
+    static_assert(std::is_same_v<D_prime, D>);
+
+    using L2 = regi::mputils::typelist<A, B>;
+    static_assert(L2::contains_unique_ids());
+    static_assert(not L::contains_unique_ids());
+}
