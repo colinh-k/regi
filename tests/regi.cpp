@@ -266,8 +266,6 @@ template <auto Id, typename T> struct Bar
     static constexpr auto id = Id;
 };
 
-#include <print>
-
 // TODO: write more comprehensive tests for mputils
 TEST(regi, mputils)
 {
@@ -298,4 +296,58 @@ TEST(regi, mputils)
     using L2 = regi::mputils::typelist<A, B>;
     static_assert(L2::contains_unique_ids());
     static_assert(not L::contains_unique_ids());
+}
+
+struct MyBus
+{
+    static inline std::array<std::uint8_t, 10> my_registers;
+
+    static auto
+    reset()
+    {
+        // TODO: set my_registers to all 0s, or something
+    }
+
+    template <std::uint8_t Mask>
+    static auto
+    read(std::uint8_t address) -> std::expected<std::uint8_t, regi::bus_error>
+    {
+        return my_registers[address];
+    }
+
+    // if bit i of Mask is 0, then bit i of the register value at given address
+    // should be cleared before returning.
+    // TODO: what does the above comment mean ?
+    // TODO: should we guarantee that (~Mask & value) == 0 ? ie, that the value
+    // only has bits set that are also set in the mask ? if we guarantee this,
+    // then the impleented of the bus doesnt have to perform that operation
+    // again
+    template <std::uint8_t Mask>
+    static auto
+    write(std::uint8_t address, auto value)
+        -> std::expected<void, regi::bus_error>
+    {
+        // TODO: using the Mask information, we can check if we are asked to
+        // write the entire register. if so, then we can skip doing a read
+        // first since we are about to overwrite all bits in the register. if
+        // the mask says we only need to write a strict subset of bits, then we
+        // will have to do a full read-modify-write
+        my_registers[address] = (my_registers[address] & ~Mask) | value;
+        return {};
+    }
+};
+
+TEST(regi, read_by_id)
+{
+    MyBus::my_registers[4] = 0b1011'1000;
+
+    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
+    using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
+
+    auto exp = regi::read<R, MyBus, 0>();
+    ASSERT_TRUE(exp.has_value());
+
+    auto [A_value] = *exp;
+    ASSERT_EQ(A_value, 0b0000'0010);
 }

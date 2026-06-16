@@ -31,6 +31,7 @@ template <typename... Types> struct typelist
         return sizeof...(Types) == 0;
     }
 
+    // TODO: idk if this is rlly needed
     template <typename T>
     consteval static auto
     contains()
@@ -62,6 +63,7 @@ template <typename... Types> struct typelist
     }
 
     // returns true if this list contains a type with the given id
+    // TODO: this could probably be rewritten for performance (?)
     template <auto Id>
     consteval static auto
     contains_id()
@@ -192,6 +194,11 @@ make_contiguous_bit_mask() -> StorageType
 // TODO: somehow we need to constrain what types Id is allowed to be... it
 // should be unique among ranges in a register, right ? it should not be types
 // like int, double, etc; it should be a struct like 'struct MyBitRangeId1'
+//
+// TODO: i noticed that when MSB < LSB, the static assertion occurs when the
+// register_description type gets used, which is a bit strange. i would prefere
+// if it occurred when the bit_range type alias gets declared, but that might
+// not be possible
 template <auto Id,
           std::unsigned_integral StorageType,
           std::size_t MSB,
@@ -271,8 +278,61 @@ struct register_description
     using address_type = decltype(Address);
     static constexpr auto address = Address;
 
+    // TODO: in the fucntions below, there may be some redundancy, since we
+    // assert at declaration that all ids are unique, so any id that is found
+    // later via lookup is guaranteed to be unique. therefore, we cannot have
+    // any id ambiguity. idk how to best organize these assertions for
+    // performance
+
+    // TODO: this check might be redudant if we also check later when reading
+    // that the requested bit range exists in this register by id; that check
+    // will also probably be able to determine if multiple ranges with the same
+    // id exist in this register
     static_assert(mputils::typelist<BitRanges...>::contains_unique_ids(),
                   "the bit ranges in this register must all have unique ids");
+
+    template <auto BitRangeId>
+    static consteval auto
+    contains_bit_range_by_id()
+    {
+        // search fn potentially returns multiple bit ranges with the same id,
+        // so the test reduces to checking this list is singular
+        auto found = mputils::typelist<BitRanges...>::template get_by_id<
+            BitRangeId>();
+        using found_type = decltype(found);
+        return std::tuple_size_v<found_type> == 1;
+    }
+
+    template <auto BitRangeId>
+    static consteval auto
+    get_bit_range_by_id()
+    {
+        // TODO: is there some way to static assert with the format library ?
+        // it
+        // would be nicer to emit specific debug information, like which id did
+        // not belong to the register
+
+        auto found = mputils::typelist<BitRanges...>::template get_by_id<
+            BitRangeId>();
+        using found_type = decltype(found);
+        static constexpr auto n_found = std::tuple_size_v<found_type>;
+
+        if constexpr (n_found == 1)
+        {
+            // extract the singular found type
+            using bit_range_type = std::tuple_element_t<0, found_type>;
+            return bit_range_type{};
+        }
+        else if constexpr (n_found < 1)
+        {
+            throw "the requested bit range does not belong to this register";
+        }
+        else  // (n_found > 1)
+        {
+            throw "this should never happened since we already checked the "
+                  "bit ranges in this register are unique by id";
+        }
+    }
 };
 
 // a collection of registers all belonging to the same block, ie the same
@@ -295,13 +355,26 @@ struct register_block
 // same order as provided in the template parameter pack. it would be better to
 // return an object that can perform lookups by name or by id/tag (this would
 // require bit ranges to have an id/tag)
-template <typename Bus, typename... BitRanges>
+template <typename RegisterDescription, typename Bus, auto BitRangeId>
 auto
 read()
 // -> std::expected<
 //     typename BitRanges::register_description_type::storage_type,
 //     bus_error>
 {
+    auto bit_range_with_id
+        = RegisterDescription::template get_bit_range_by_id<BitRangeId>();
+    using bit_range_type = decltype(bit_range_with_id);
+    return Bus::template read<bit_range_type::mask>(
+               RegisterDescription::address)
+        .transform(
+            [](const auto reg_value)
+            {
+                // read each bit range from the register value
+                return std::tuple{ bit_range_type::get(reg_value) };
+            });
+
+#if 0
     // TODO: add functionality to allow reading from multiple registers
 
     // TODO: if we make register_description inherit from bit_range, we should
@@ -334,6 +407,7 @@ read()
                 // read each bit range from the register value
                 return std::tuple{ BitRanges::get(reg_value)... };
             });
+#endif
 }
 
 // NOTE: value is the value of the bit range that will be written (not shifted
