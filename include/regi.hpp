@@ -15,6 +15,10 @@
 // (? actually idk if this is a reasonable idea...)
 // TODO: see if we can replace some static_assert() calls with c++20 concepts
 // for nicer error messages
+//
+// TODO: note: when building the agregate read request type, remember that
+// a user may read an entire register, in which case the bit_range id field
+// would be empty. be sure to allow for this case
 
 // hardware register abstractions
 namespace regi
@@ -355,24 +359,44 @@ struct register_block
 // same order as provided in the template parameter pack. it would be better to
 // return an object that can perform lookups by name or by id/tag (this would
 // require bit ranges to have an id/tag)
-template <typename RegisterDescription, typename Bus, auto BitRangeId>
+template <typename RegisterDescription, typename Bus, auto... BitRangeIds>
 auto
 read()
 // -> std::expected<
 //     typename BitRanges::register_description_type::storage_type,
 //     bus_error>
 {
-    auto bit_range_with_id
-        = RegisterDescription::template get_bit_range_by_id<BitRangeId>();
-    using bit_range_type = decltype(bit_range_with_id);
-    return Bus::template read<bit_range_type::mask>(
-               RegisterDescription::address)
-        .transform(
-            [](const auto reg_value)
-            {
-                // read each bit range from the register value
-                return std::tuple{ bit_range_type::get(reg_value) };
-            });
+    static_assert(sizeof...(BitRangeIds) > 0,
+                  "at least 1 bit range id is required to perform a read");
+
+    // TODO: omg this looks so hacky..
+    const auto bit_ranges = std::tuple_cat(
+        std::tuple<decltype(RegisterDescription::template get_bit_range_by_id<
+                            BitRangeIds>())>{}...);
+
+    return []<typename... BitRanges>(std::tuple<BitRanges...>)
+    {
+        constexpr auto total_mask = (BitRanges::mask | ...);
+
+        return Bus::template read<total_mask>(RegisterDescription::address)
+            .transform(
+                [](const auto reg_value)
+                {
+                    // read each bit range from the register value
+                    return std::tuple{ BitRanges::get(reg_value)... };
+                });
+    }(bit_ranges);
+
+    // auto bit_range_struct
+    //     = RegisterDescription::template get_bit_range_by_id<BitRangeId>();
+    // using BitRange = decltype(bit_range_struct);
+    // return Bus::template read<BitRange::mask>(RegisterDescription::address)
+    //     .transform(
+    //         [](const auto reg_value)
+    //         {
+    //             // read each bit range from the register value
+    //             return std::tuple{ BitRange::get(reg_value)... };
+    //         });
 
 #if 0
     // TODO: add functionality to allow reading from multiple registers

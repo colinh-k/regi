@@ -337,7 +337,7 @@ struct MyBus
     }
 };
 
-TEST(regi, read_by_id)
+TEST(regi, read_two_by_id)
 {
     MyBus::my_registers[4] = 0b1011'1000;
 
@@ -345,9 +345,32 @@ TEST(regi, read_by_id)
     using B = regi::bit_range<1, std::uint8_t, 6, 6>;
     using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
 
-    auto exp = regi::read<R, MyBus, 0>();
+    auto exp = regi::read<R, MyBus, 0, 1>();
     ASSERT_TRUE(exp.has_value());
 
-    auto [A_value] = *exp;
+    auto [A_value, B_value] = *exp;
     ASSERT_EQ(A_value, 0b0000'0010);
+    ASSERT_EQ(B_value, 0b0000'0000);
+}
+
+TEST(regi, read_many_by_id)
+{
+    MyBus::my_registers[4] = 0b1011'0101;
+
+    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
+    using C = regi::bit_range<2, std::uint8_t, 0, 0>;
+    using D = regi::bit_range<3, std::uint8_t, 7, 2>;
+    using E = regi::bit_range<4, std::uint8_t, 5, 1>;
+    using R = regi::register_description<9, std::uint8_t, 4u, A, B, C, D, E>;
+
+    auto exp = regi::read<R, MyBus, 0, 1, 2, 3, 4>();
+    ASSERT_TRUE(exp.has_value());
+
+    auto [Av, Bv, Cv, Dv, Ev] = *exp;
+    ASSERT_EQ(Av, 0b0000'0001);
+    ASSERT_EQ(Bv, 0b0000'0000);
+    ASSERT_EQ(Cv, 0b0000'0001);
+    ASSERT_EQ(Dv, 0b0010'1101);
+    ASSERT_EQ(Ev, 0b0001'1010);
 }
