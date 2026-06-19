@@ -345,12 +345,13 @@ TEST(regi, read_two_by_id)
     using B = regi::bit_range<1, std::uint8_t, 6, 6>;
     using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
 
-    auto exp = regi::read<R, MyBus, 0, 1>();
+    auto request = regi::read_request<0, 1>{};
+    auto exp = regi::read<R, MyBus>(request);
     ASSERT_TRUE(exp.has_value());
 
-    auto [A_value, B_value] = *exp;
-    ASSERT_EQ(A_value, 0b0000'0010);
-    ASSERT_EQ(B_value, 0b0000'0000);
+    auto r = *exp;
+    ASSERT_EQ(r.get<0>(), 0b0000'0010);
+    ASSERT_EQ(r.get<1>(), 0b0000'0000);
 }
 
 TEST(regi, read_many_by_id)
@@ -364,13 +365,30 @@ TEST(regi, read_many_by_id)
     using E = regi::bit_range<4, std::uint8_t, 5, 1>;
     using R = regi::register_description<9, std::uint8_t, 4u, A, B, C, D, E>;
 
-    auto exp = regi::read<R, MyBus, 0, 1, 2, 3, 4>();
+    auto request = regi::read_request<0, 1, 2, 3, 4>{};
+    auto exp = regi::read<R, MyBus>(request);
     ASSERT_TRUE(exp.has_value());
 
-    auto [Av, Bv, Cv, Dv, Ev] = *exp;
-    ASSERT_EQ(Av, 0b0000'0001);
-    ASSERT_EQ(Bv, 0b0000'0000);
-    ASSERT_EQ(Cv, 0b0000'0001);
-    ASSERT_EQ(Dv, 0b0010'1101);
-    ASSERT_EQ(Ev, 0b0001'1010);
+    auto r = *exp;
+    ASSERT_EQ(r.get<0>(), 0b0000'0001);
+    ASSERT_EQ(r.get<1>(), 0b0000'0000);
+    ASSERT_EQ(r.get<2>(), 0b0000'0001);
+    ASSERT_EQ(r.get<3>(), 0b0010'1101);
+    ASSERT_EQ(r.get<4>(), 0b0001'1010);
+}
+
+TEST(regi, proxies)
+{
+    MyBus::my_registers[4] = 0b1001'0101;
+
+    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
+    using C = regi::bit_range<2, std::uint8_t, 0, 0>;
+    using D = regi::bit_range<3, std::uint8_t, 6, 1>;
+    using R = regi::register_description<0, std::uint8_t, 4u, A, B, C, D>;
+
+    using request_type = regi::read_request<0, 1, 2, 3>;
+    auto p = regi::register_proxy<R, request_type>{ MyBus::my_registers[4] };
+    auto d = p.get<3>();
+    ASSERT_EQ(d, 0b0000'1010);
 }

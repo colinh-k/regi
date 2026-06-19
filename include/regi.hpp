@@ -27,6 +27,11 @@ namespace regi
 namespace mputils
 {
 
+// TODO: since we typeically only want lists of bit ranges with unique ids,
+// maybe just make a subclass that assumes it has unique ids. it can assert
+// uniqueness at compile time, and simplify the interface for lookup by id
+// (ie eliminate returning a tuple) since we know it either exists in the list
+// or not (there can be no duplicates)
 template <typename... Types> struct typelist
 {
     consteval static auto
@@ -282,6 +287,8 @@ struct register_description
     using address_type = decltype(Address);
     static constexpr auto address = Address;
 
+    using bit_ranges_type = std::tuple<BitRanges...>;
+
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
     // later via lookup is guaranteed to be unique. therefore, we cannot have
@@ -321,21 +328,13 @@ struct register_description
         using found_type = decltype(found);
         static constexpr auto n_found = std::tuple_size_v<found_type>;
 
-        if constexpr (n_found == 1)
-        {
-            // extract the singular found type
-            using bit_range_type = std::tuple_element_t<0, found_type>;
-            return bit_range_type{};
-        }
-        else if constexpr (n_found < 1)
-        {
-            throw "the requested bit range does not belong to this register";
-        }
-        else  // (n_found > 1)
-        {
-            throw "this should never happened since we already checked the "
-                  "bit ranges in this register are unique by id";
-        }
+        static_assert(
+            n_found == 1,
+            "the requested bit range does not belong to this register, or the "
+            "bit ranges in this register do not have unique ids");
+
+        using bit_range_type = std::tuple_element_t<0, found_type>;
+        return bit_range_type{};
     }
 };
 
@@ -346,6 +345,89 @@ template <typename Bus, typename... RegisterDescriptions>
 struct register_block
 {
     using bus_type = Bus;
+};
+
+template <auto... BitRangeIds> struct read_request
+{
+    template <auto Id>
+    consteval static auto
+    contains()
+    {
+        return ((Id == BitRangeIds) or ... or false);
+    }
+};
+
+// NOTE: an object which represents a single bit range in a single register.
+// the underlying register value must exist for the lifetime of this object
+template <typename RegisterStorageType, typename BitRange>
+struct bit_range_proxy
+{
+    using storage_type = typename BitRange::storage_type;
+
+    RegisterStorageType &register_value;
+
+    constexpr explicit bit_range_proxy(RegisterStorageType &r)
+        : register_value{ r }
+    {
+    }
+
+    // TODO: determine if this is necessary; idk but i think by deleting this
+    // ctor, we forbid users from constructing this object using a temporary,
+    // which will go out of scope probably before we ever attempt to use this
+    // object (right ?)
+    constexpr bit_range_proxy(RegisterStorageType &&r) = delete;
+
+    constexpr
+    operator storage_type() const
+    {
+        return BitRange::get(register_value);
+    }
+
+    constexpr auto
+    operator=(const storage_type bit_range_value)
+    {
+        BitRange::set(register_value, bit_range_value);
+    }
+};
+
+// NOTE: models a concrete register. the values of its fields can be directly
+// modified
+template <typename RegisterDescription, typename ReadRequest>
+struct register_proxy
+{
+    using storage_type = typename RegisterDescription::storage_type;
+    storage_type register_value;
+
+    template <auto Id>
+    constexpr auto
+    get()
+    {
+        // TODO: we should check that the given Id is in the read request for
+        // this reg proxy
+        // is there some way to do that at compile time ? there should be: we
+        // know what id the user requested, and we know what valid ids there
+        // are, so we just have to check Id exists in ReadRequest
+        static_assert(ReadRequest::template contains<Id>(),
+                      "requested bit_range id was not present in the read "
+                      "request for this register proxy");
+
+        using BitRange
+            = decltype(RegisterDescription::template get_bit_range_by_id<
+                       Id>());
+        return bit_range_proxy<storage_type, BitRange>{ register_value };
+    }
+
+#if 0
+    template <typename IdType>
+    constexpr auto
+    operator[](const IdType &)
+    {
+        // TODO: needs to be wrapped in decltype() like in get() above
+        using BitRange = RegisterDescription::template get_bit_range_by_id<
+            IdType::bit_range_id>();
+        return bit_range_proxy<storage_type, BitRange>{ register_value };
+    }
+#endif
 };
 
 // returns the bits of BitRange from the given register, using the given bus
@@ -361,7 +443,7 @@ struct register_block
 // require bit ranges to have an id/tag)
 template <typename RegisterDescription, typename Bus, auto... BitRangeIds>
 auto
-read()
+read(read_request<BitRangeIds...>)
 // -> std::expected<
 //     typename BitRanges::register_description_type::storage_type,
 //     bus_error>
@@ -374,6 +456,27 @@ read()
         std::tuple<decltype(RegisterDescription::template get_bit_range_by_id<
                             BitRangeIds>())>{}...);
 
+    // note: we wrap this in an immediately-invoked lambda since we
+    // want to use BitRanges as a parameter pack
+    // TODO: since updating to return a proxy, we no longer actually need the
+    // bit range ids (the caller needs them to read the ranges of interest from
+    // the proxy). we can probably remove this lambda wrapper, and the
+    // BitRangeIds param. UPDATE: actually we still need it to calculate the
+    // bit mask
+    // TODO: when we refactor to allow reg-id/range-id pairs, we might need the
+    // bit range ids back but idk,,,,
+    // TODO: perhaps a better interface would be: the caller asks for a certain
+    // list of registers to be read, then we return a register proxy for each
+    // register. then the caller can extract the ranges from their register...
+    // but this goes against everything we have been building toward
+    //
+    // TODO: what happens when a caller asks for an id from the proxy that was
+    // not specified in the read() call ? idk; it seems like it should be an
+    // error, but currently, there is no way to prevent a user from doing that
+    // TODO: (about above todo) it SHOULD be an error, since ranges which are
+    // not specified in the read request will NOT be read via the bus, provided
+    // the bus is implemented as expected by the user (ie only returning the
+    // regsiter value after applying the mask)
     return []<typename... BitRanges>(std::tuple<BitRanges...>)
     {
         constexpr auto total_mask = (BitRanges::mask | ...);
@@ -382,21 +485,12 @@ read()
             .transform(
                 [](const auto reg_value)
                 {
-                    // read each bit range from the register value
-                    return std::tuple{ BitRanges::get(reg_value)... };
+                    return register_proxy<RegisterDescription,
+                                          read_request<BitRangeIds...>>{
+                        reg_value
+                    };
                 });
     }(bit_ranges);
-
-    // auto bit_range_struct
-    //     = RegisterDescription::template get_bit_range_by_id<BitRangeId>();
-    // using BitRange = decltype(bit_range_struct);
-    // return Bus::template read<BitRange::mask>(RegisterDescription::address)
-    //     .transform(
-    //         [](const auto reg_value)
-    //         {
-    //             // read each bit range from the register value
-    //             return std::tuple{ BitRange::get(reg_value)... };
-    //         });
 
 #if 0
     // TODO: add functionality to allow reading from multiple registers
