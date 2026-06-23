@@ -7,7 +7,7 @@
 #include <span>
 #include <stdexcept>
 
-#include "regi.hpp"
+#include "regi/regi.hpp"
 
 auto foo(void) -> int;
 

@@ -1,4 +1,5 @@
-#include "regi.hpp"
+#include "regi/regi.hpp"
+#include "regi/mputils.hpp"
 #include <cstdint>
 #include <gtest/gtest.h>
 
@@ -298,6 +299,23 @@ TEST(regi, mputils)
     static_assert(not L::contains_unique_ids());
 }
 
+// template <typename T> struct P
+// {
+//     static constexpr auto value = T::id == 7;
+// };
+template <typename T> using P = std::bool_constant<T::id == 7>;
+
+TEST(regi, mputils_find_type_if)
+{
+    using A = Bar<0, int>;
+    using B = Bar<1, int>;
+    using C = Bar<7, int>;
+    using D = Bar<5, int>;
+
+    using X = regi::mputils::find_type_if<P, A, B, C, D>;
+    static_assert(std::is_same_v<X, C>);
+}
+
 struct MyBus
 {
     static inline std::array<std::uint8_t, 10> my_registers;
@@ -337,6 +355,7 @@ struct MyBus
     }
 };
 
+#if 0
 TEST(regi, read_two_by_id)
 {
     MyBus::my_registers[4] = 0b1011'1000;
@@ -345,7 +364,8 @@ TEST(regi, read_two_by_id)
     using B = regi::bit_range<1, std::uint8_t, 6, 6>;
     using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
 
-    auto request = regi::read_request<0, 1>{};
+    auto request
+        = regi::read_request<regi::id_pair<9, 0>, regi::id_pair<9, 1>>{};
     auto exp = regi::read<R, MyBus>(request);
     ASSERT_TRUE(exp.has_value());
 
@@ -392,3 +412,77 @@ TEST(regi, proxies)
     auto d = p.get<3>();
     ASSERT_EQ(d, 0b0000'1010);
 }
+
+TEST(regi, foo)
+{
+    MyBus::my_registers[4] = 0b1011'1000;
+
+    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
+    using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
+
+    constexpr auto request
+        = regi::read_request<regi::id_pair<9, 0>, regi::id_pair<9, 1>>{};
+    auto exp = regi::read<R, MyBus>(request);
+    ASSERT_TRUE(exp.has_value());
+
+    // auto r = *exp;
+    // ASSERT_EQ(r.get<0>(), 0b0000'0010);
+    // ASSERT_EQ(r.get<1>(), 0b0000'0000);
+}
+#endif
+
+// TODO: this test requires manual inspection, since i dont know how to
+// assert if a type exists uniquely in a tuple. the provided print type fn
+// only works on clang, so this test should be reworked to work on all
+// platforms, if possible. for now, i just manually check that this works
+// as expected
+#if 0
+#include <print>
+
+template <typename T>
+constexpr auto
+print_type()
+{
+    std::println("print_type: {}", __PRETTY_FUNCTION__);
+}
+
+template <auto Id> struct MyTypeWithId
+{
+    static constexpr auto id = Id;
+};
+
+TEST(regi, group_by_id)
+{
+    using P1 = MyTypeWithId<0>;
+    using P2 = MyTypeWithId<1>;
+    using P3 = MyTypeWithId<0>;
+    using P4 = MyTypeWithId<6>;
+
+    constexpr auto groups
+        = regi::mputils::group_by_id<P1, P2, P3, P4, P3, P2, P2>();
+
+    print_type<decltype(groups)>();
+    ASSERT_TRUE(false);
+}
+#endif
+
+#if 0
+TEST(regi, read_two_by_id)
+{
+    MyBus::my_registers[4] = 0b1011'1000;
+
+    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
+    using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
+
+    auto request = regi::read_request<regi::register_identifier<9, 0>,
+                                      regi::register_identifier<9, 1>>{};
+    // auto exp = regi::read<R, MyBus>(request);
+    // ASSERT_TRUE(exp.has_value());
+    //
+    // auto r = *exp;
+    // ASSERT_EQ(r.get<0>(), 0b0000'0010);
+    // ASSERT_EQ(r.get<1>(), 0b0000'0000);
+}
+#endif

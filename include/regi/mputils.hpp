@@ -1,0 +1,185 @@
+#pragma once
+
+#include <tuple>
+
+namespace regi
+{
+
+namespace mputils
+{
+
+// TODO: since we typeically only want lists of bit ranges with unique ids,
+// maybe just make a subclass that assumes it has unique ids. it can assert
+// uniqueness at compile time, and simplify the interface for lookup by id
+// (ie eliminate returning a tuple) since we know it either exists in the list
+// or not (there can be no duplicates)
+template <typename... Types> struct typelist
+{
+    consteval static auto
+    is_empty()
+    {
+        return sizeof...(Types) == 0;
+    }
+
+    // TODO: idk if this is rlly needed
+    template <typename T>
+    consteval static auto
+    contains()
+    {
+        return std::disjunction<std::is_same<T, Types>...>::value;
+    }
+
+    // returns a tuple of types in Types all of which have the given id
+    // NOTE: this fn assumes each type T in Types has a member T::id
+    // TODO: perhaps this should be in a subclass of typelist ? or maybe js a
+    // freestanding function
+    template <auto Id>
+    consteval static auto
+    get_by_id()
+    {
+        // helper that returns a tuple of the type if it matches the id
+        const auto type_if_matches_id = [](auto type)
+        {
+            if constexpr (decltype(type)::id == Id)
+            {
+                return std::tuple<decltype(type)>{};
+            }
+            else
+            {
+                return std::tuple<>{};
+            }
+        };
+        return std::tuple_cat(type_if_matches_id(Types{})...);
+    }
+
+    // returns true if this list contains a type with the given id
+    // TODO: this could probably be rewritten for performance (?)
+    template <auto Id>
+    consteval static auto
+    contains_id()
+    {
+        const auto found = get_by_id<Id>();
+        using found_type = decltype(found);
+        return std::tuple_size_v<found_type> > 0;
+        // return std::disjunction<std::is_same<T, Types>...>::value;
+    }
+
+    consteval static auto
+    contains_unique_ids()
+    {
+        auto foo = [](auto head, auto... tail)
+        {
+            if constexpr (sizeof...(tail) == 0)
+            {
+                return true;
+            }
+            else
+            {
+                const auto head_id = decltype(head)::id;
+
+                using TailList = typelist<decltype(tail)...>;
+                const auto tail_contains_head
+                    = TailList::template contains_id<head_id>();
+                const auto tail_contains_unique_ids
+                    = typelist<decltype(tail)...>::contains_unique_ids();
+
+                return (not tail_contains_head) and tail_contains_unique_ids;
+            }
+        };
+        return foo(Types{}...);
+    }
+};
+
+// https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
+// only keeps the last remaining duplicate element of the tuple
+template <typename T, typename... Rest>
+consteval auto
+make_unique_tuple(std::tuple<T, Rest...>)
+{
+    if constexpr ((std::is_same_v<T, Rest> || ...))
+    {
+        return make_unique_tuple(std::tuple<Rest...>{});
+    }
+    else
+    {
+        if constexpr (sizeof...(Rest) > 0)
+        {
+            using remaining
+                = decltype(make_unique_tuple(std::tuple<Rest...>{}));
+            return std::tuple_cat(std::tuple<T>{}, remaining{});
+        }
+        else
+        {
+            return std::tuple<T>{};
+        }
+    }
+}
+
+// returns a tuple of tuples, where tuple_i contains all the types in
+// TypesWithId pack with the same id value
+// TODO: maybe it would be better to supply a predicate/comparator which can be
+// used to tell if two types are the same by id; this way, we dont require the
+// provided types to have an 'id' field, which means the user can use it on
+// types with fields with other names
+// TODO: add a concept/requires() clause to constrain the template param
+template <typename... TypesWithId>
+consteval static auto
+group_by_id()
+{
+    // move all types with the same id into their own tuple. this may result in
+    // duplicates, which are removed below
+    constexpr auto grouped_with_duplicates = std::tuple(
+        [](auto target)
+        {
+            using TargetType = decltype(target);
+            return std::tuple_cat(
+                [](auto current)
+                {
+                    using CurrentType = decltype(current);
+                    if constexpr (CurrentType::id == TargetType::id)
+                    {
+                        return std::tuple<CurrentType>{};
+                    }
+                    else
+                    {
+                        return std::tuple<>{};
+                    }
+                }(TypesWithId{})...);
+        }(TypesWithId{})...);
+
+    return make_unique_tuple(grouped_with_duplicates);
+}
+
+// checks if T has a templated member named 'value' which evaluates to a bool
+// when provided a type Arg. this acts like a normal predicate function which
+// accepts a single argument
+template <template <typename> typename T, typename Arg>
+concept TemplatePredicate = requires() {
+    { T<Arg>::value } -> std::convertible_to<bool>;
+};
+
+// returns the first type in given typelist that satisfies the given predicate
+template <template <typename> typename Predicate, typename... Types>
+requires (TemplatePredicate<Predicate, Types> and ...)
+using find_type_if = decltype(
+    []()
+    {
+        constexpr auto foo = []<typename Type>(const Type &type) {
+            if constexpr (Predicate<Type>::value)
+            {
+                return std::tuple<Type>{};
+            }
+            else
+            {
+                return std::tuple<>{};
+            }
+        };
+        constexpr auto found_tuple = std::tuple_cat(foo(Types{})...);
+        static_assert(std::tuple_size_v<decltype(found_tuple)> > 0, "did not find type satisfying given predicate in given typelist (expected at least one)");
+        return std::tuple_element_t<0, decltype(found_tuple)>{};
+    }()
+);
+
+};  // namespace mputils
+
+};  // namespace regi

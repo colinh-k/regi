@@ -1,0 +1,87 @@
+#pragma once
+
+#include <tuple>
+
+#include "regi/bit_range_proxy.hpp"
+
+namespace regi
+{
+
+// NOTE: models a concrete register. the values of its fields can be directly
+// modified
+// NOTE: i am going to update this to model multiple registers
+template <typename RegisterBlock, typename ReadRequest> struct register_proxy
+{
+    // using storage_type = typename RegisterDescription::storage_type;
+    // storage_type register_value;
+
+    // return a tuple where element i has type storage_type for one of the
+    // register descriptions in the read request. each storage_type appears
+    // exactly once for each reg desc in the request, but in unspecified order
+    using storage_types = decltype([]<typename... IdGroups>(std::tuple<IdGroups...>)
+        {
+            // each IdGroup is a tuple of ids which all share the same register
+            // id, but maybe different bit_range ids
+            // NOTE: we assume each IdGroup is nonempty
+            // < < {r1,b1}, {r2,b2} >, < {...}, {...} >, >
+            //
+            // this lambda returns a tuple of
+            // RegisterDescription::storage_type, exactly one for each reg desc
+            // in the request
+            return std::tuple_cat(
+                []<typename IdGroup>(std::tuple<IdGroup>)
+                {
+                    // just use the first type in this group to identify the
+                    // register descirption; all types in this group should
+                    // have the same reg desc id
+                    using first_id_type = std::tuple_element_t<0, IdGroup>;
+                    using register_description_type
+                        = RegisterBlock::template get_bit_range_by_id<
+                            first_id_type::id>();
+                    return std::tuple<
+                        typename register_description_type::storage_type>{};
+                }(IdGroups{})...);
+        }(ReadRequest::group_by_register()));
+    storage_types register_values;
+
+    using registers = int;
+
+    template <typename Id>
+    constexpr auto
+    get()
+    {
+        // TODO: we should check that the given Id is in the read request for
+        // this reg proxy
+        // is there some way to do that at compile time ? there should be: we
+        // know what id the user requested, and we know what valid ids there
+        // are, so we just have to check Id exists in ReadRequest
+        static_assert(ReadRequest::template contains<Id>(),
+                      "requested id was not present in the read "
+                      "request for this register proxy");
+
+        using BitRange
+            = decltype(RegisterBlock::template get_bit_range_by_id<Id>());
+        return bit_range_proxy<BitRange, int>{ register_values };
+    }
+
+    template <typename Id>
+    consteval auto
+    get_index_into_register_values()
+    {
+        
+    }
+
+#if 0
+    template <typename IdType>
+    constexpr auto
+    operator[](const IdType &)
+    {
+        // TODO: needs to be wrapped in decltype() like in get() above
+        using BitRange = RegisterDescription::template get_bit_range_by_id<
+            IdType::bit_range_id>();
+        return bit_range_proxy<storage_type, BitRange>{ register_value };
+    }
+#endif
+};
+
+};  // namespace regi
