@@ -62,7 +62,7 @@ struct register_description
         return std::tuple_size_v<found_type> == 1;
     }
 
-    template <auto BitRangeId>
+    template <concepts::IsIdentifier BitRangeId>
     static consteval auto
     get_bit_range_by_id()
     {

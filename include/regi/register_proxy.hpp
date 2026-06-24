@@ -3,6 +3,7 @@
 #include <tuple>
 
 #include "regi/bit_range_proxy.hpp"
+#include "regi/concepts.hpp"
 
 namespace regi
 {
@@ -68,7 +69,43 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
     consteval auto
     get_index_into_register_values()
     {
-        
+    }
+
+    // template <auto Id>
+    // consteval auto
+    // get_bit_range_by_id()
+    // {
+    //     constexpr auto foo =
+    // }
+
+    // returns a tuple where each element is a regi::Register type which
+    // contains at least one BitRange in the request. each Register appears
+    // exactly once, but in an unspecified order
+    consteval static auto
+    get_register_types()
+    {
+        using ids_tuple = typename ReadRequest::ids;
+        // iterate over each id in the request. return a tuple of bit ranges
+        return std::apply(
+            []<concepts::IsIdentifier... Ids>(const Ids... ids)
+            {
+                return std::tuple_cat(
+                    []<concepts::IsIdentifier Id>(const Id id)
+                    {
+                        using br
+                            = decltype(RegisterBlock::
+                                           template get_register_by_bit_range_id<
+                                               Id>());
+                        return std::tuple<br>{};
+                    }(ids)...);
+            },
+            ids_tuple{});
+    }
+
+    template <concepts::IsIdentifier Id>
+    consteval static auto
+    my_comparator()
+    {
     }
 
 #if 0

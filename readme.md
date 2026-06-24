@@ -70,3 +70,47 @@ $ cmake --build --preset debug
 
 - problem: the hal i2c functions return i2c error code `AF`, which i think means there was no ack from the intended i2c device.
     - solution: ensure the i2c address is properly formatted for the hal i2c interface. for example, the datasheet of the mpu6050 says its base i2c address is `0x68`. to specify this address in hal i2c functions, you must first left shift this address by `1`, ie use `0xD0` as the base address. remember this device address corresponds to the `AD0` pin being tied low, and might be different for other `AD0` configurations.
+
+- I JUST CRASHED THE COMPILER WHAT !!!!!??!?!?!
+```bash
+% cmake --workflow apple-clang-release
+Executing workflow step 1 of 3: configure preset "apple-clang-release"
+
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/colinhk/code/stm32/nucleo-f303k8/mpu6050/build/apple-clang-release
+
+Executing workflow step 2 of 3: build preset "apple-clang-release"
+
+[3/6] Building CXX object tests/CMakeFiles/all-tests.dir/regi.cpp.o
+FAILED: [code=1] tests/CMakeFiles/all-tests.dir/regi.cpp.o 
+/usr/bin/c++  -I/Users/colinhk/code/stm32/nucleo-f303k8/mpu6050/src/../include -isystem /Users/colinhk/code/stm32/nucleo-f303k8/mpu6050/build/apple-clan
+g-release/_deps/googletest-src/googletest/include -isystem /Users/colinhk/code/stm32/nucleo-f303k8/mpu6050/build/apple-clang-release/_deps/googletest-sr
+c/googletest -O3 -DNDEBUG -std=c++2b -arch arm64 -fcolor-diagnostics -O3 -g0 -Wall -Wextra -Wshadow -Wcast-align -Wunused -Wpedantic -Wconversion -Wsign
+-conversion -Wnull-dereference -Wdouble-promotion -Wformat=2 -Wtype-limits -Wno-unused-parameter -Wno-error=unused-parameter -Wno-psabi -Wnon-virtual-dt
+or -Wold-style-cast -Woverloaded-virtual -Wno-unused-private-field -Wno-error=unused-private-field -Werror -fsanitize=address,undefined,pointer-compare,
+pointer-subtract -MD -MT tests/CMakeFiles/all-tests.dir/regi.cpp.o -MF tests/CMakeFiles/all-tests.dir/regi.cpp.o.d -o tests/CMakeFiles/all-tests.dir/reg
+i.cpp.o -c /Users/colinhk/code/stm32/nucleo-f303k8/mpu6050/tests/regi.cpp
+clang++: error: unable to execute command: Segmentation fault: 11
+clang++: error: clang frontend command failed due to signal (use -v to see invocation)
+Apple clang version 16.0.0 (clang-1600.0.26.6)
+Target: arm64-apple-darwin24.6.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+clang++: note: diagnostic msg: 
+********************
+
+PLEASE ATTACH THE FOLLOWING FILES TO THE BUG REPORT:
+Preprocessed source(s) and associated run script(s) are located at:
+clang++: note: diagnostic msg: /var/folders/lz/01fh084574zf3f1_bdwpzsqr0000gn/T/regi-5b9993.cpp
+clang++: note: diagnostic msg: /var/folders/lz/01fh084574zf3f1_bdwpzsqr0000gn/T/regi-5b9993.sh
+clang++: note: diagnostic msg: Crash backtrace is located in
+clang++: note: diagnostic msg: /Users/colinhk/Library/Logs/DiagnosticReports/clang_<YYYY-MM-DD-HHMMSS>_<hostname>.crash
+clang++: note: diagnostic msg: (choose the .crash file that corresponds to your crash)
+clang++: note: diagnostic msg: 
+
+********************
+[5/6] Building CXX object tests/CMakeFiles/all-tests.dir/set_power_mode.cpp.o
+ninja: build stopped: subcommand failed.
+```
+- NOTE: it seems that removing the requires() clause from the lambda in mputils::transform allows the compiler to not crash

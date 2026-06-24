@@ -29,7 +29,7 @@ template <typename T, typename RegisterDescription>
 concept register_bus = requires(
     typename RegisterDescription::storage_type value,
     typename RegisterDescription::address_type address) {
-    { T::error_type };
+    typename T::error_type;
     {
         T::template read<RegisterDescription::mask>(address)
     } -> std::same_as<std::expected<typename RegisterDescription::storage_type,
@@ -37,6 +37,12 @@ concept register_bus = requires(
     {
         T::template write<RegisterDescription::mask>(address, value)
     } -> std::same_as<std::expected<void, typename T::error_type>>;
+};
+
+// represents a type with an id field
+template <typename T>
+concept IsIdentifier = requires() {
+    { T::id } -> std::convertible_to<std::size_t>;
 };
 
 };  // namespace concepts

@@ -266,7 +266,7 @@ template <auto Id, typename T> struct Bar
 {
     static constexpr auto id = Id;
 };
-
+#if 0
 // TODO: write more comprehensive tests for mputils
 TEST(regi, mputils)
 {
@@ -298,6 +298,7 @@ TEST(regi, mputils)
     static_assert(L2::contains_unique_ids());
     static_assert(not L::contains_unique_ids());
 }
+#endif
 
 // template <typename T> struct P
 // {
@@ -316,9 +317,23 @@ TEST(regi, mputils_find_type_if)
     static_assert(std::is_same_v<X, C>);
 }
 
+#if 0
+template <typename T> using F = typename std::add_pointer<T>::type;
+TEST(mputils, transform)
+{
+    using A = int;
+    using B = double;
+    using C = float;
+
+    using X = regi::mputils::transform<F, A, B, C>;
+    static_assert(std::is_same_v<X, C>);
+}
+#endif
+
 struct MyBus
 {
     static inline std::array<std::uint8_t, 10> my_registers;
+    using error_type = int;
 
     static auto
     reset()
@@ -328,7 +343,7 @@ struct MyBus
 
     template <std::uint8_t Mask>
     static auto
-    read(std::uint8_t address) -> std::expected<std::uint8_t, regi::bus_error>
+    read(std::uint8_t address) -> std::expected<std::uint8_t, error_type>
     {
         return my_registers[address];
     }
@@ -342,8 +357,7 @@ struct MyBus
     // again
     template <std::uint8_t Mask>
     static auto
-    write(std::uint8_t address, auto value)
-        -> std::expected<void, regi::bus_error>
+    write(std::uint8_t address, auto value) -> std::expected<void, error_type>
     {
         // TODO: using the Mask information, we can check if we are asked to
         // write the entire register. if so, then we can skip doing a read
@@ -467,17 +481,26 @@ TEST(regi, group_by_id)
 }
 #endif
 
+template <std::size_t Id> struct identifier
+{
+    static constexpr auto id = Id;
+};
+
 #if 0
-TEST(regi, read_two_by_id)
+TEST(regi, register_proxy)
 {
     MyBus::my_registers[4] = 0b1011'1000;
 
     using A = regi::bit_range<0, std::uint8_t, 3, 2>;
     using B = regi::bit_range<1, std::uint8_t, 6, 6>;
     using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
+    using Block = regi::register_block<MyBus, R>;
 
-    auto request = regi::read_request<regi::register_identifier<9, 0>,
-                                      regi::register_identifier<9, 1>>{};
+    using Request = regi::read_request<identifier<0>, identifier<1>>;
+    using Proxy = regi::register_proxy<Block, Request>;
+
+    
+
     // auto exp = regi::read<R, MyBus>(request);
     // ASSERT_TRUE(exp.has_value());
     //
@@ -486,3 +509,13 @@ TEST(regi, read_two_by_id)
     // ASSERT_EQ(r.get<1>(), 0b0000'0000);
 }
 #endif
+
+template <typename T>
+using add_pointer = std::add_pointer<T>::type;
+
+TEST(mputils, transform)
+{
+    using Types = std::tuple<int, double, float, bool>;
+    using X = regi::mputils::transform<std::add_pointer, Types>;
+    static_assert(std::is_same_v<X, std::tuple<int*, double*, float*, bool*>>);
+}

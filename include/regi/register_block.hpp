@@ -14,9 +14,10 @@ struct register_block
 {
     using bus_type = Bus;
 
-    template <auto Id>
+    // returns a register type to which the given bit range id belongs (note it may be the register itself, and thats ok)
+    template <concepts::IsIdentifier Id>
     static consteval auto
-    get_bit_range_by_id()
+    get_register_by_bit_range_id()
     {
         auto found = mputils::typelist<
             RegisterDescriptions...>::template get_by_id<Id>();
@@ -25,7 +26,7 @@ struct register_block
 
         static_assert(
             n_found == 1,
-            "the requested register description does not belong to "
+            "the requested bit range does not belong to "
             "this register block, or the "
             "registers in this register block do not have unique ids");
 

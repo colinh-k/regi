@@ -1,5 +1,6 @@
 #pragma once
 
+#include "regi/concepts.hpp"
 #include <tuple>
 
 namespace regi
@@ -33,14 +34,14 @@ template <typename... Types> struct typelist
     // NOTE: this fn assumes each type T in Types has a member T::id
     // TODO: perhaps this should be in a subclass of typelist ? or maybe js a
     // freestanding function
-    template <auto Id>
+    template <concepts::IsIdentifier Id>
     consteval static auto
     get_by_id()
     {
         // helper that returns a tuple of the type if it matches the id
-        const auto type_if_matches_id = [](auto type)
+        const auto type_if_matches_id = [](concepts::IsIdentifier auto type)
         {
-            if constexpr (decltype(type)::id == Id)
+            if constexpr (decltype(type)::id == Id::id)
             {
                 return std::tuple<decltype(type)>{};
             }
@@ -54,7 +55,7 @@ template <typename... Types> struct typelist
 
     // returns true if this list contains a type with the given id
     // TODO: this could probably be rewritten for performance (?)
-    template <auto Id>
+    template <concepts::IsIdentifier Id>
     consteval static auto
     contains_id()
     {
@@ -75,11 +76,9 @@ template <typename... Types> struct typelist
             }
             else
             {
-                const auto head_id = decltype(head)::id;
-
                 using TailList = typelist<decltype(tail)...>;
                 const auto tail_contains_head
-                    = TailList::template contains_id<head_id>();
+                    = TailList::template contains_id<decltype(head)>();
                 const auto tail_contains_unique_ids
                     = typelist<decltype(tail)...>::contains_unique_ids();
 
@@ -179,6 +178,32 @@ using find_type_if = decltype(
         return std::tuple_element_t<0, decltype(found_tuple)>{};
     }()
 );
+
+#if 0
+// returns a tuple which contains for each element the type returned from
+// FunctionT<Type>::type for each type Type in Types
+template <template <typename> typename FunctionT, typename TypelistT>
+using transform = decltype(
+    []<typename... Types>(const Types...) {
+        constexpr auto foo = [](const auto type) {
+            return std::tuple<typename FunctionT<decltype(type)>::type>{};
+        };
+        constexpr auto x = std::tuple_cat(foo(Types{})...);
+        return x;
+    }(TypelistT{})
+);
+#endif
+
+template <template <typename> typename T, typename S>
+concept IsMetafunctionFor = requires() { typename T<S>::type; };
+
+template <template <typename> typename Fn, typename Typelist>
+using transform
+    = decltype([]<typename... Types>(const std::tuple<Types...>)
+               // NOTE: this requires() clause causes clang++ to crash :/
+               // requires(IsMetafunctionFor<Fn, Types> and ... and true)
+               { return std::tuple<typename Fn<Types>::type...>{}; }(
+                   Typelist{}));
 
 };  // namespace mputils
 
