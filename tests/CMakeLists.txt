@@ -15,6 +15,7 @@ target_sources(all-tests
         combine_bytes.cpp
         read_acceleration_raw.cpp
         regi.cpp
+        constexpr_string.cpp
 )
 target_link_libraries(all-tests
     mpu6050::mpu6050

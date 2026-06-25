@@ -78,7 +78,7 @@ template <typename... Types> struct typelist
             {
                 using TailList = typelist<decltype(tail)...>;
                 const auto tail_contains_head
-                    = TailList::template contains_id<decltype(head)>();
+                    = TailList::template contains_id<typename decltype(head)::id>();
                 const auto tail_contains_unique_ids
                     = typelist<decltype(tail)...>::contains_unique_ids();
 
@@ -201,9 +201,23 @@ template <template <typename> typename Fn, typename Typelist>
 using transform
     = decltype([]<typename... Types>(const std::tuple<Types...>)
                // NOTE: this requires() clause causes clang++ to crash :/
+               // NOTE: this bug seems to have been patched in clang 19
                // requires(IsMetafunctionFor<Fn, Types> and ... and true)
                { return std::tuple<typename Fn<Types>::type...>{}; }(
                    Typelist{}));
+
+// takes a template metafn that accepts multiple template arguments
+// BinaryFnT and some of those arguments Args. the member fn is a new
+// template which accepts the remaining arguments T which are passed as the
+// arguments to FnT after Args, ie as FnT<Args..., T...>
+// TODO: using the bound metafunction fn requires syntax like
+// 'bind<P,U>::template fn'. instead, we could have an alias called 'invoke'
+// which automatically converts a bound metafn to its inner fn member.... idk
+// look at boost mp11 for inspo
+template <template <typename...> typename FnT, typename... Args> struct bind
+{
+    template <typename... Remaining> using fn = FnT<Args..., Remaining...>;
+};
 
 };  // namespace mputils
 

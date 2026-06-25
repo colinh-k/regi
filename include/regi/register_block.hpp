@@ -14,14 +14,23 @@ struct register_block
 {
     using bus_type = Bus;
 
-    // returns a register type to which the given bit range id belongs (note it may be the register itself, and thats ok)
+    // predicate that checks if register type T contains given Id
+    template <typename Id, typename T>
+    using P = std::bool_constant<T::template contains_bit_range_by_id<Id>()>;
+
+    // returns a register type to which the given bit range id belongs (note it
+    // may be the register itself, and thats ok)
     template <concepts::IsIdentifier Id>
     static consteval auto
     get_register_by_bit_range_id()
     {
-        auto found = mputils::typelist<
-            RegisterDescriptions...>::template get_by_id<Id>();
-        using found_type = decltype(found);
+        using found_type
+            = mputils::find_type_if<mputils::bind<P, Id>::template fn,
+                                    RegisterDescriptions...>;
+
+        // auto found = mputils::typelist<
+        //     RegisterDescriptions...>::template get_by_id<Id>();
+        // using found_type = decltype(found);
         static constexpr auto n_found = std::tuple_size_v<found_type>;
 
         static_assert(
@@ -32,6 +41,13 @@ struct register_block
 
         using register_description_type = std::tuple_element_t<0, found_type>;
         return register_description_type{};
+    }
+
+    template <concepts::IsIdentifier Id>
+    static consteval auto
+    get_bit_range_by_id()
+    {
+        static_assert(false, "not yet implmeneted");
     }
 };
 

@@ -20,7 +20,7 @@ namespace regi
 // TODO: allow the Address parameter to be a callable, which can compute the
 // address at runtime. idk if this is possible, but it would make the interface
 // more generic. for now, i dont need that kind of functionality
-template <auto Id,
+template <concepts::IsIdentifier Id,
           std::unsigned_integral StorageType,
           std::unsigned_integral auto Address,
           typename... BitRanges>
@@ -50,16 +50,25 @@ struct register_description
     static_assert(mputils::typelist<BitRanges...>::contains_unique_ids(),
                   "the bit ranges in this register must all have unique ids");
 
-    template <auto BitRangeId>
+    template <concepts::IsIdentifier BitRangeId>
     static consteval auto
     contains_bit_range_by_id()
     {
-        // search fn potentially returns multiple bit ranges with the same id,
-        // so the test reduces to checking this list is singular
-        auto found = mputils::typelist<BitRanges...>::template get_by_id<
-            BitRangeId>();
-        using found_type = decltype(found);
-        return std::tuple_size_v<found_type> == 1;
+        // the requested bit range id might belong to this register (since
+        // registers are also bit ranges)
+        if constexpr (BitRangeId::id == Id::id)
+        {
+            return true;
+        }
+        else
+        {
+            // search fn potentially returns multiple bit ranges with the same
+            // id, so the test reduces to checking this list is singular
+            auto found = mputils::typelist<BitRanges...>::template get_by_id<
+                BitRangeId>();
+            using found_type = decltype(found);
+            return std::tuple_size_v<found_type> == 1;
+        }
     }
 
     template <concepts::IsIdentifier BitRangeId>

@@ -1,5 +1,7 @@
 #include "regi/regi.hpp"
 #include "regi/mputils.hpp"
+#include "regi/constexpr_string.hpp"
+
 #include <cstdint>
 #include <gtest/gtest.h>
 
@@ -306,7 +308,7 @@ TEST(regi, mputils)
 // };
 template <typename T> using P = std::bool_constant<T::id == 7>;
 
-TEST(regi, mputils_find_type_if)
+TEST(mputils, find_type_if)
 {
     using A = Bar<0, int>;
     using B = Bar<1, int>;
@@ -491,15 +493,19 @@ TEST(regi, register_proxy)
 {
     MyBus::my_registers[4] = 0b1011'1000;
 
-    using A = regi::bit_range<0, std::uint8_t, 3, 2>;
-    using B = regi::bit_range<1, std::uint8_t, 6, 6>;
-    using R = regi::register_description<9, std::uint8_t, 4u, A, B>;
+    using Id0 = identifier<0>;
+    using Id1 = identifier<1>;
+    using Id9 = identifier<9>;
+
+    using A = regi::bit_range<Id0, std::uint8_t, 3, 2>;
+    using B = regi::bit_range<Id1, std::uint8_t, 6, 6>;
+    using R = regi::register_description<Id9, std::uint8_t, 4u, A, B>;
     using Block = regi::register_block<MyBus, R>;
 
-    using Request = regi::read_request<identifier<0>, identifier<1>>;
+    using Request = regi::read_request<Id0, Id1>;
     using Proxy = regi::register_proxy<Block, Request>;
 
-    
+    using RegisterTypes = decltype(Proxy::get_register_types());
 
     // auto exp = regi::read<R, MyBus>(request);
     // ASSERT_TRUE(exp.has_value());
@@ -510,12 +516,12 @@ TEST(regi, register_proxy)
 }
 #endif
 
-template <typename T>
-using add_pointer = std::add_pointer<T>::type;
+template <typename T> using add_pointer = std::add_pointer<T>::type;
 
 TEST(mputils, transform)
 {
     using Types = std::tuple<int, double, float, bool>;
     using X = regi::mputils::transform<std::add_pointer, Types>;
-    static_assert(std::is_same_v<X, std::tuple<int*, double*, float*, bool*>>);
+    static_assert(
+        std::is_same_v<X, std::tuple<int *, double *, float *, bool *>>);
 }

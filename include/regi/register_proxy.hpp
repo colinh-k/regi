@@ -4,6 +4,7 @@
 
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
+#include "regi/mputils.hpp"
 
 namespace regi
 {
@@ -16,6 +17,7 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
     // using storage_type = typename RegisterDescription::storage_type;
     // storage_type register_value;
 
+#if 0
     // return a tuple where element i has type storage_type for one of the
     // register descriptions in the read request. each storage_type appears
     // exactly once for each reg desc in the request, but in unspecified order
@@ -46,7 +48,9 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
     storage_types register_values;
 
     using registers = int;
+#endif
 
+#if 0
     template <typename Id>
     constexpr auto
     get()
@@ -64,6 +68,7 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
             = decltype(RegisterBlock::template get_bit_range_by_id<Id>());
         return bit_range_proxy<BitRange, int>{ register_values };
     }
+#endif
 
     template <typename Id>
     consteval auto
@@ -78,14 +83,34 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
     //     constexpr auto foo =
     // }
 
+    template <typename IdT>
+    using get_register_type
+        = decltype(RegisterBlock::template get_register_by_bit_range_id<
+                   IdT>());
+
     // returns a tuple where each element is a regi::Register type which
     // contains at least one BitRange in the request. each Register appears
     // exactly once, but in an unspecified order
     consteval static auto
     get_register_types()
     {
+        // NOTE: since mutliple bit ranges may belong to the same register, we
+        // might have multiple register types in this tuple, which is why we
+        // remove duplicates below
+        // NOTE: the return type is a tuple where each element is a Register
+        using register_types
+            = mputils::transform<get_register_type, typename ReadRequest::ids>;
+        // TODO: perhaps we should change the mputils::make_unique_tuple() fn
+        // to be a type alias, so we can pass it a type and return a type
+        // without having to use decltype() here...
+        // TODO: also the fn name might be changed to remove_duplicate_types
+        // (since thats usually what we use it for i think) ?
+        using unique_register_types
+            = decltype(mputils::make_unique_tuple(register_types{}));
+        return unique_register_types{};
+#if 0
         using ids_tuple = typename ReadRequest::ids;
-        // iterate over each id in the request. return a tuple of bit ranges
+// iterate over each id in the request. return a tuple of bit ranges
         return std::apply(
             []<concepts::IsIdentifier... Ids>(const Ids... ids)
             {
@@ -100,6 +125,7 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
                     }(ids)...);
             },
             ids_tuple{});
+#endif
     }
 
     template <concepts::IsIdentifier Id>
