@@ -1,6 +1,5 @@
 #include "regi/regi.hpp"
 #include "regi/mputils.hpp"
-#include "regi/constexpr_string.hpp"
 
 #include <cstdint>
 #include <gtest/gtest.h>
@@ -306,18 +305,7 @@ TEST(regi, mputils)
 // {
 //     static constexpr auto value = T::id == 7;
 // };
-template <typename T> using P = std::bool_constant<T::id == 7>;
 
-TEST(mputils, find_type_if)
-{
-    using A = Bar<0, int>;
-    using B = Bar<1, int>;
-    using C = Bar<7, int>;
-    using D = Bar<5, int>;
-
-    using X = regi::mputils::find_type_if<P, A, B, C, D>;
-    static_assert(std::is_same_v<X, C>);
-}
 
 #if 0
 template <typename T> using F = typename std::add_pointer<T>::type;

@@ -25,8 +25,8 @@ struct register_block
     get_register_by_bit_range_id()
     {
         using found_type
-            = mputils::find_type_if<mputils::bind<P, Id>::template fn,
-                                    RegisterDescriptions...>;
+            = mputils::find_type_if<mputils::bind_front<P, Id>::template fn,
+                                    std::tuple<RegisterDescriptions...>>;
 
         // auto found = mputils::typelist<
         //     RegisterDescriptions...>::template get_by_id<Id>();

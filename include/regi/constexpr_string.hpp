@@ -9,6 +9,8 @@ namespace regi
 
 template <std::size_t N> struct ConstexprString
 {
+    // TODO: would move semantics help when transferring the char buffer to
+    // this object ?
     constexpr ConstexprString(char const (&str)[N])
     {
         std::copy_n(std::begin(str), N, std::begin(data));

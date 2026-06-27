@@ -6,6 +6,7 @@
 
 #include "regi/concepts.hpp"
 #include "regi/mputils.hpp"
+#include "regi/constexpr_string.hpp"
 
 namespace regi
 {
@@ -68,14 +69,14 @@ make_contiguous_bit_mask() -> StorageType
 // register_description type gets used, which is a bit strange. i would prefere
 // if it occurred when the bit_range type alias gets declared, but that might
 // not be possible
-template <concepts::IsIdentifier Id,
+template <ConstexprString Label,
           std::unsigned_integral StorageType,
           std::size_t MSB,
           std::size_t LSB,
           typename... SubBitRanges>
 struct bit_range
 {
-    using id = Id;
+    static constexpr auto label = Label;
 
     // using register_description_type = RegisterDescription;
     using storage_type = StorageType;

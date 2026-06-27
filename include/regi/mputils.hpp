@@ -77,8 +77,8 @@ template <typename... Types> struct typelist
             else
             {
                 using TailList = typelist<decltype(tail)...>;
-                const auto tail_contains_head
-                    = TailList::template contains_id<typename decltype(head)::id>();
+                const auto tail_contains_head = TailList::template contains_id<
+                    typename decltype(head)::id>();
                 const auto tail_contains_unique_ids
                     = typelist<decltype(tail)...>::contains_unique_ids();
 
@@ -152,18 +152,30 @@ group_by_id()
 // checks if T has a templated member named 'value' which evaluates to a bool
 // when provided a type Arg. this acts like a normal predicate function which
 // accepts a single argument
-template <template <typename> typename T, typename Arg>
+template <template <typename...> typename T, typename Arg>
 concept TemplatePredicate = requires() {
     { T<Arg>::value } -> std::convertible_to<bool>;
 };
 
-// returns the first type in given typelist that satisfies the given predicate
-template <template <typename> typename Predicate, typename... Types>
-requires (TemplatePredicate<Predicate, Types> and ...)
+// returns all types in given typelist that satisfy the given predicate,
+// returned as a tuple in unspecified order
+// NOTE: Typelist is a tuple of types
+// NOTE: the predicate parameter expects to recieve type tempalte parameters
+// (ie NOT non-type template parameters). to use a predicate that expects an
+// nttp, use the structural_constant wrapper below (see test cases for example)
+// TODO: is there some way we can overload this alias (using requires() clauses
+// ?) so that we can accept usual predicates and also predicates which are
+// quoted metafunctions ? (idk if its even legal to overload an alias). this
+// would make it easier for the user to construct predicates (ie using
+// bind_front<>())
+template <template <typename...> typename Predicate, typename Typelist>
 using find_type_if = decltype(
-    []()
+    []<typename... Types>(std::tuple<Types...>)
+    // NOTE: this requires() cluase crashes clang in version 16, so i remove it for now
+    //
+    // requires (TemplatePredicate<Predicate, Types> and ...)
     {
-        constexpr auto foo = []<typename Type>(const Type &type) {
+        constexpr auto foo = []<typename Type>(Type type) {
             if constexpr (Predicate<Type>::value)
             {
                 return std::tuple<Type>{};
@@ -174,9 +186,11 @@ using find_type_if = decltype(
             }
         };
         constexpr auto found_tuple = std::tuple_cat(foo(Types{})...);
-        static_assert(std::tuple_size_v<decltype(found_tuple)> > 0, "did not find type satisfying given predicate in given typelist (expected at least one)");
-        return std::tuple_element_t<0, decltype(found_tuple)>{};
-    }()
+        // caller can decide if something was found or not by checking the size of the tuple type
+        return found_tuple;
+        // static_assert(std::tuple_size_v<decltype(found_tuple)> > 0, "did not find type satisfying given predicate in given typelist (expected at least one)");
+        // return std::tuple_element_t<0, decltype(found_tuple)>{};
+    }(Typelist{})
 );
 
 #if 0
@@ -207,16 +221,38 @@ using transform
                    Typelist{}));
 
 // takes a template metafn that accepts multiple template arguments
-// BinaryFnT and some of those arguments Args. the member fn is a new
-// template which accepts the remaining arguments T which are passed as the
-// arguments to FnT after Args, ie as FnT<Args..., T...>
+// FnT and some of those arguments Args. the member fn is a new
+// template which accepts the remaining arguments Remaining which are passed as
+// the arguments to FnT after Args, ie as FnT<Args..., Remaining...>
 // TODO: using the bound metafunction fn requires syntax like
 // 'bind<P,U>::template fn'. instead, we could have an alias called 'invoke'
 // which automatically converts a bound metafn to its inner fn member.... idk
 // look at boost mp11 for inspo
-template <template <typename...> typename FnT, typename... Args> struct bind
+template <template <typename...> typename FnT, typename... Args> struct bind_front
 {
-    template <typename... Remaining> using fn = FnT<Args..., Remaining...>;
+    // NOTE: idk why the following does not work, but creating a nested struct
+    // (as below) does work
+    //
+    // template <typename... Remaining> using fn = FnT<Args..., Remaining...>;
+
+    template <typename... Remaining> struct apply
+    {
+        using type = FnT<Args..., Remaining...>;
+    };
+
+    template <typename... Remaining>
+    using fn = typename apply<Remaining...>::type;
+};
+
+// call a quoted metafn Fn with arguments T
+template <typename Fn, typename... T>
+using invoke = typename Fn::template fn<T...>;
+
+// used to wrap an nttp so it can be passed as a type to a template
+// similar to std::integral_constant, but for any structural type
+template <auto X> struct structural_constant
+{
+    static constexpr auto value = X;
 };
 
 };  // namespace mputils
