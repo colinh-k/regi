@@ -503,13 +503,3 @@ TEST(regi, register_proxy)
     // ASSERT_EQ(r.get<1>(), 0b0000'0000);
 }
 #endif
-
-template <typename T> using add_pointer = std::add_pointer<T>::type;
-
-TEST(mputils, transform)
-{
-    using Types = std::tuple<int, double, float, bool>;
-    using X = regi::mputils::transform<std::add_pointer, Types>;
-    static_assert(
-        std::is_same_v<X, std::tuple<int *, double *, float *, bool *>>);
-}

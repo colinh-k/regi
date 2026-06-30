@@ -17,6 +17,7 @@ target_sources(all-tests
         regi.cpp
         constexpr_string.cpp
         mputils.cpp
+        write_request.cpp
 )
 target_link_libraries(all-tests
     mpu6050::mpu6050

@@ -105,8 +105,11 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
         // without having to use decltype() here...
         // TODO: also the fn name might be changed to remove_duplicate_types
         // (since thats usually what we use it for i think) ?
+        // TODO: (MAJOR): i just changed this to make_unique_tuple<> but i
+        // think we should make them unique based on their internal id, which
+        // would require make_unique_tuple_if<>
         using unique_register_types
-            = decltype(mputils::make_unique_tuple(register_types{}));
+            = mputils::make_unique_tuple<register_types>;
         return unique_register_types{};
 #if 0
         using ids_tuple = typename ReadRequest::ids;

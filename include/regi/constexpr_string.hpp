@@ -11,13 +11,13 @@ template <std::size_t N> struct ConstexprString
 {
     // TODO: would move semantics help when transferring the char buffer to
     // this object ?
-    constexpr ConstexprString(char const (&str)[N])
+    consteval ConstexprString(char const (&str)[N])
     {
         std::copy_n(std::begin(str), N, std::begin(data));
     }
 
     template <std::size_t M>
-    constexpr auto
+    consteval auto
     operator==(const ConstexprString<M> &other) const
     {
         // NOTE: we must use 'if constexpr' (instead of a single, compound
@@ -40,11 +40,12 @@ template <std::size_t N> struct ConstexprString
 namespace literals
 {
 
-template <ConstexprString str>
-constexpr auto
-operator""_cs()
+// '_L' for 'Label', which is the intended use case
+template <ConstexprString Str>
+consteval auto
+operator""_L()
 {
-    return str;
+    return Str;
 }
 
 };  // namespace literals

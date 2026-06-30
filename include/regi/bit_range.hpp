@@ -82,7 +82,7 @@ struct bit_range
     using storage_type = StorageType;
     // TODO: assert that the sub ranges all fit within this range. make sure
     // that all the sub range's storage types also fit within this storage type
-    using sub_bit_ranges = mputils::typelist<SubBitRanges...>;
+    using sub_bit_ranges = std::tuple<SubBitRanges...>;
 
     // NOTE: StorageType must be at least big enough to fit the range
     // [MSB,LSB]

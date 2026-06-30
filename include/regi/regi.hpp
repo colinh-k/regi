@@ -19,6 +19,8 @@
 #include "regi/register_block.hpp"
 #include "regi/register_proxy.hpp"
 #include "regi/write.hpp"
+#include "regi/write_request.hpp"
+#include "regi/constexpr_string.hpp"
 
 // TODO: add funcionality to specify access policy of bit fields, ie readonly,
 // writeonly, etc. currently, everything is read-write

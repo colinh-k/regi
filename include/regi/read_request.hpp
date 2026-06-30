@@ -1,16 +1,19 @@
 #pragma once
 
-#include "regi/mputils.hpp"
 #include "regi/concepts.hpp"
+#include "regi/constexpr_string.hpp"
+#include "regi/mputils.hpp"
 
 namespace regi
 {
 
 // TODO: we should probably check at compile time if the list of given ids is
 // unique
-template <concepts::IsIdentifier... Ids> struct read_request
+template <typename RegisterBlock, ConstexprString... BitRangeLabels>
+struct read_request
 {
-    using ids = std::tuple<Ids...>;
+#if 0
+    using labels = std::tuple<BitRangeLabels...>;
 
     template <typename Id>
     consteval static auto
@@ -27,6 +30,7 @@ template <concepts::IsIdentifier... Ids> struct read_request
     {
         return mputils::group_by_id<Ids...>();
     }
+#endif
 };
 
 };  // namespace regi
