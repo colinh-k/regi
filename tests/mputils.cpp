@@ -141,3 +141,32 @@ TEST(mputils, check_if_typelist_has_unique_types_by_label)
     static_assert(TypesAreUniqueByLabel<List1T>::value);
     static_assert(not TypesAreUniqueByLabel<List2T>::value);
 }
+
+TEST(mputils, rename)
+{
+    using L = regi::mputils::typelist<int, bool, double>;
+    using T = regi::mputils::rename<L, std::tuple>;
+
+    using E = std::tuple<int, bool, double>;
+
+    static_assert(std::is_same_v<T, E>);
+}
+
+TEST(mputils, std_tuple_element_works_with_typelist)
+{
+    using L = regi::mputils::typelist<int, bool, double>;
+    using L0 = std::tuple_element_t<0, L>;
+    using L1 = std::tuple_element_t<1, L>;
+    using L2 = std::tuple_element_t<2, L>;
+
+    static_assert(std::is_same_v<L0, int>);
+    static_assert(std::is_same_v<L1, bool>);
+    static_assert(std::is_same_v<L2, double>);
+}
+
+TEST(mputils, std_tuple_size_works_with_typelist)
+{
+    using L = regi::mputils::typelist<int, bool, double>;
+
+    static_assert(std::tuple_size_v<L> == 3);
+}

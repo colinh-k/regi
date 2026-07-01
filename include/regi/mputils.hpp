@@ -3,6 +3,66 @@
 #include "regi/concepts.hpp"
 #include <tuple>
 
+// we have to forward declare the typelist struct since we have to declare the
+// std::tuple_lemeent specialization outside any namespace (im pretty sure)
+namespace regi
+{
+namespace mputils
+{
+
+template <typename... T> struct typelist;
+
+// needed for tuple_element specialization below
+// classic rename implementation
+template <class A, template <class...> class B> struct rename_impl;
+
+template <template <class...> class A, class... T, template <class...> class B>
+struct rename_impl<A<T...>, B>
+{
+    using type = B<T...>;
+};
+
+template <class A, template <class...> class B>
+using rename = typename rename_impl<A, B>::type;
+//
+
+};  // namespace mputils
+};  // namespace regi
+
+// TODO: for next time: we will need to rewrite all our code that operates on
+// std::tuple<> types and replace it with typelist<>. we will need to rewrite
+// make_unique_tuple<> to work on typelists, and implement a replacement for
+// std::tuple_size_v<> to work with typelist. then replace all the code that
+// uses the std primitives
+//
+// TODO: UPDATE: (to above todo): ok i specialized std::tuple_size below, so
+// that we dont have to rewrite our other code that relies on using
+// std::tuple<> for typelists
+//
+// TODO: UPDATE (to above todo): ok now i think its best we create own own
+// versions of std::tuple*<> utilities to work on typelist. i just need to
+// implement tuple_cat() for typelist
+
+//
+// custom specialization so typelist can work with std::tuple_element
+// this should allow us to just work with typelist<> whenever we need to
+// instantiate any types in our decltype(lambda()) hacks below. by avoiding
+// std::tuple<>, we can instantiate typelists with void as one of its types
+template <std::size_t I, typename... T>
+struct std::tuple_element<I, regi::mputils::typelist<T...>>
+{
+    using typelist_as_tuple
+        = regi::mputils::rename<regi::mputils::typelist<T...>, std::tuple>;
+    using type = std::tuple_element_t<I, typelist_as_tuple>;
+};
+
+template <class... Types>
+struct std::tuple_size<regi::mputils::typelist<Types...>>
+    : std::integral_constant<std::size_t, sizeof...(Types)>
+{
+};
+//
+
 namespace regi
 {
 
@@ -23,6 +83,7 @@ namespace mputils
 // uniqueness at compile time, and simplify the interface for lookup by id
 // (ie eliminate returning a tuple) since we know it either exists in the list
 // or not (there can be no duplicates)
+
 template <typename... Types> struct typelist
 {
     consteval static auto
@@ -97,6 +158,17 @@ template <typename... Types> struct typelist
         return foo(Types{}...);
     }
 };
+
+// useful to succintly define fold expression in typelist_cat
+template <typename... Ts, typename... Us>
+consteval auto
+operator+(typelist<Ts...>, typelist<Us...>)
+{
+    return typelist<Ts..., Us...>{};
+}
+
+template <typename... Typelists>
+using typelist_cat = decltype([]() { return (Typelists{} + ...); }());
 
 // https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
 // only keeps the last remaining duplicate element of the tuple
@@ -280,14 +352,20 @@ using transform = decltype(
 template <template <typename> typename T, typename S>
 concept IsMetafunctionFor = requires() { typename T<S>::type; };
 
+// TODO: in most of these metafunctions, we instantiate a tuple like
+// tuple<...>{}. in doing so, we implicitly require that none of the types in
+// that tuple are void; if they are, a compiler error is generated. SOLUTION:
+// to fix this issue, we instantiate typelist<...>{} which places no
+// restriction on the type args when instantiated. then, we conver the typelist
+// to a tuple without instantiating
 template <template <typename...> typename Fn, typename Typelist>
-using transform
-    = decltype([]<typename... Types>(const std::tuple<Types...>)
-               // NOTE: this requires() clause causes clang++ to crash :/
-               // NOTE: this bug seems to have been patched in clang 19
-               // requires(IsMetafunctionFor<Fn, Types> and ... and true)
-               { return std::tuple<typename Fn<Types>::type...>{}; }(
-                   Typelist{}));
+using transform = rename<
+    decltype([]<typename... Types>(const std::tuple<Types...>)
+             // NOTE: this requires() clause causes clang++ to crash :/
+             // NOTE: this bug seems to have been patched in clang 19
+             // requires(IsMetafunctionFor<Fn, Types> and ... and true)
+             { return typelist<typename Fn<Types>::type...>{}; }(Typelist{})),
+    std::tuple>;
 
 // takes a template metafn that accepts multiple template arguments
 // FnT and some of those arguments Args. the member fn is a new

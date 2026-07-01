@@ -41,6 +41,31 @@ TEST(write_request, basic)
 
     using RB_A = RB::find_bit_range_by_label<"A"_L>;
     static_assert(std::is_same_v<RB_A, A>);
+
+    using R_B = R::find_bit_range_by_label<"B"_L>;
+    static_assert(std::is_same_v<R_B, B>);
+
+    using RB_B = RB::find_bit_range_by_label<"B"_L>;
+    static_assert(std::is_same_v<RB_B, B>);
+
+    using R_C = R::find_bit_range_by_label<"C"_L>;
+    static_assert(std::is_same_v<R_C, void>);
+
+    // using RB_C = RB::find_bit_range_by_label<"C"_L>;
+    // static_assert(std::is_same_v<RB_C, void>);
+}
+
+TEST(mputils, typelist_cat)
+{
+    using L1 = regi::mputils::typelist<int, bool, double>;
+    using L2 = regi::mputils::typelist<float, long>;
+    using L3 = regi::mputils::typelist<unsigned, void>;
+
+    using L = regi::mputils::typelist_cat<L1, L2, L3>;
+    using Expected = regi::mputils::typelist<int, bool, double, float, long,
+                                             unsigned, void>;
+
+    static_assert(std::is_same_v<L, Expected>);
 }
 
 // for compiler explorer/investigatinv clang crash.
@@ -51,8 +76,8 @@ TEST(write_request, basic)
 
 #include <type_traits>
 
-#include <array>
 #include <algorithm>
+#include <array>
 
 #include <limits>
 
