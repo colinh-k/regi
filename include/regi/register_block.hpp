@@ -3,6 +3,7 @@
 #include "regi/concepts.hpp"
 #include "regi/constexpr_string.hpp"
 #include "regi/mputils.hpp"
+#include <type_traits>
 
 namespace regi
 {
@@ -50,6 +51,9 @@ struct register_block
         }());
     };
 
+    template <typename T>
+    using is_not_void = std::bool_constant<not std::is_void_v<T>>;
+
     // returns the bit range type that has the given label, or void if not
     // found in this block
     template <ConstexprString BitRangeLabel>
@@ -61,7 +65,7 @@ struct register_block
         using FoundBitRanges = regi::mputils::transform<FindBitRangeLabel::template fn, registers>;
         // find whichever type is non void (should be only one)
         // TODO: make sure we enforce uniqueness of ids somewhere before here (like in the register type itself)
-        using FoundBitRange = regi::mputils::find_type_if<std::is_void, FoundBitRanges>;
+        using FoundBitRange = regi::mputils::find_type_if<is_not_void, FoundBitRanges>;
 
         return FoundBitRange{};
     }());

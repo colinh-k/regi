@@ -27,15 +27,6 @@ struct NullBus
     }
 };
 
-#include <print>
-
-template <typename T>
-constexpr auto
-print_type()
-{
-    std::println("print_type: {}", __PRETTY_FUNCTION__);
-}
-
 TEST(write_request, basic)
 {
     using namespace regi::literals;
@@ -43,26 +34,13 @@ TEST(write_request, basic)
     using A = regi::bit_range<"A"_L, std::uint8_t, 7, 6>;
     using B = regi::bit_range<"B"_L, std::uint8_t, 5, 1>;
     using R = regi::register_description<"R"_L, std::uint8_t, 9u, A, B>;
+    using RB = regi::register_block<NullBus, R>;
 
-    using Result = R::find_bit_range_by_label<"A"_L>;
-    ASSERT_TRUE(std::is_same_v<Result, A>);
+    using R_A = R::find_bit_range_by_label<"A"_L>;
+    static_assert(std::is_same_v<R_A, A>);
 
-    // using RB = regi::register_block<NullBus, R>;
-    //
-    // using FoundA = RB::find_bit_range_by_label<"A"_L>;
-    // // print_type<FoundA>();
-    // static_assert(std::is_void_v<FoundA>);
-    //
-    // ASSERT_FALSE(true);
-    // NOTE: for next time: instead of using tuple<> as an 'optional'-like type
-    // to return from metafns, maybe just return void type if nothing was
-    // found, or the found type if it was found. that way, our logic can be
-    // greatly simplified
-#if 0
-    // note that the following compiles:
-    using x = decltype([]() {}());
-    static_assert(std::is_same_v<x, void>);
-#endif
+    using RB_A = RB::find_bit_range_by_label<"A"_L>;
+    static_assert(std::is_same_v<RB_A, A>);
 }
 
 // for compiler explorer/investigatinv clang crash.

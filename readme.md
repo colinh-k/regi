@@ -114,3 +114,6 @@ clang++: note: diagnostic msg:
 ninja: build stopped: subcommand failed.
 ```
 - NOTE: it seems that removing the requires() clause from the lambda in mputils::transform allows the compiler to not crash
+
+- june 30 2026: clang crashed when trying to compile some previous versions of the code. i then tried to update my machine's compiler, which required me to update macos and the xcode command line tools. this process of updating the tools was a little unintuitive, so i put some tips below:
+    - if xcode app is installed, then `xcode-select --install <command line tools label>` alone will not update the default compiler `clang`; in addition, you need to switch the dev tools path via `xcode-select -s /Library/Developer/CommandLineTools/` after installing the tools. this will make the default compilers point to the latest compiler versions in the command line tools installation, instead of the xcode app isntallation
