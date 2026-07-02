@@ -235,3 +235,7 @@ TEST(mputils, typelist_type_at)
     static_assert(std::is_same_v<Actual2, double>);
     static_assert(std::is_same_v<Actual3, float>);
 }
+
+// TODO: FOR NEXT TIME: the issue with compiling using gcc might be related to
+// the use of 'typename' on the rhs of a 'using' statement. try putting
+// typename everywhere we use template aliases
