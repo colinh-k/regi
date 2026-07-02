@@ -48,6 +48,7 @@ struct register_block
                     WrappedLabelT::value>;
 
                 // NOTE: must use if constexpr() since 'found' might be 'void', and it is illegal to write 'return void{};'
+                // TODO: there must be a better design !!
                 if constexpr (std::is_void_v<found>) {
                     return;
                 } else {
@@ -73,7 +74,12 @@ struct register_block
         // TODO: make sure we enforce uniqueness of ids somewhere before here (like in the register type itself)
         using FoundBitRange = regi::mputils::find_type_if<is_not_void, FoundBitRanges>;
 
-        return FoundBitRange{};
+        if constexpr (std::is_void_v<FoundBitRange>) {
+            return;
+        } else {
+            return FoundBitRange{};
+        }
+
     }());
 
 #if 0
