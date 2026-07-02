@@ -117,3 +117,7 @@ ninja: build stopped: subcommand failed.
 
 - june 30 2026: clang crashed when trying to compile some previous versions of the code. i then tried to update my machine's compiler, which required me to update macos and the xcode command line tools. this process of updating the tools was a little unintuitive, so i put some tips below:
     - if xcode app is installed, then `xcode-select --install <command line tools label>` alone will not update the default compiler `clang`; in addition, you need to switch the dev tools path via `xcode-select -s /Library/Developer/CommandLineTools/` after installing the tools. this will make the default compilers point to the latest compiler versions in the command line tools installation, instead of the xcode app isntallation
+
+- NOTE: i just got done updating the mputils code to use typelist<> instead of std::tuple<>. the problem was bc some tmp algorithms might end up instantiateing `tuple<void>{}`, which is illegal. i just found out about `decalval()` which might have saved all this work; perhaps using `declval(std::tuple<void>)` would have given us the desired behaviour without changing everyhing to `typelist<>`. oh well... keep that in mind for the future
+
+- NOTE: i think we should add `std::remove_cvref_t<>` everywhere we check type compatibility so users can pass const/volatile-qualified types to tmp algorithms.

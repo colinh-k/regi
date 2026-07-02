@@ -99,64 +99,6 @@ template <typename... Types> struct typelist
     {
         return std::disjunction<std::is_same<T, Types>...>::value;
     }
-
-    // returns a tuple of types in Types all of which have the given id
-    // NOTE: this fn assumes each type T in Types has a member T::id
-    // TODO: perhaps this should be in a subclass of typelist ? or maybe js a
-    // freestanding function
-    template <concepts::IsIdentifier Id>
-    consteval static auto
-    get_by_id()
-    {
-        // helper that returns a tuple of the type if it matches the id
-        const auto type_if_matches_id = [](concepts::IsIdentifier auto type)
-        {
-            if constexpr (decltype(type)::id == Id::id)
-            {
-                return std::tuple<decltype(type)>{};
-            }
-            else
-            {
-                return std::tuple<>{};
-            }
-        };
-        return std::tuple_cat(type_if_matches_id(Types{})...);
-    }
-
-    // returns true if this list contains a type with the given id
-    // TODO: this could probably be rewritten for performance (?)
-    template <concepts::IsIdentifier Id>
-    consteval static auto
-    contains_id()
-    {
-        const auto found = get_by_id<Id>();
-        using found_type = decltype(found);
-        return std::tuple_size_v<found_type> > 0;
-        // return std::disjunction<std::is_same<T, Types>...>::value;
-    }
-
-    consteval static auto
-    contains_unique_ids()
-    {
-        auto foo = [](auto head, auto... tail)
-        {
-            if constexpr (sizeof...(tail) == 0)
-            {
-                return true;
-            }
-            else
-            {
-                using TailList = typelist<decltype(tail)...>;
-                const auto tail_contains_head = TailList::template contains_id<
-                    typename decltype(head)::id>();
-                const auto tail_contains_unique_ids
-                    = typelist<decltype(tail)...>::contains_unique_ids();
-
-                return (not tail_contains_head) and tail_contains_unique_ids;
-            }
-        };
-        return foo(Types{}...);
-    }
 };
 
 // useful to succintly define fold expression in typelist_cat
@@ -167,7 +109,19 @@ operator+(typelist<Ts...>, typelist<Us...>)
     return typelist<Ts..., Us...>{};
 }
 
+// checks that a given template parameter is a typelist<> with any template
+// args inside
+// TODO: i would like to move this concept to concepts.hpp but we need the
+// declaration of struct typelist<>, which occurs in this header. idk the best
+// way to reconcile this...
+template <typename T>
+concept is_typelist
+    = requires { []<typename... Us>(typelist<Us...>) {}(std::declval<T>()); };
+
+// given multiple typelist<T...> arguments, yields an alias for a single
+// typelist<T...> which contains every type argument from each given typelist<>
 template <typename... Typelists>
+    requires(is_typelist<Typelists> and ...)
 using typelist_cat = decltype([]() { return (Typelists{} + ...); }());
 
 // https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
@@ -175,37 +129,39 @@ using typelist_cat = decltype([]() { return (Typelists{} + ...); }());
 template <template <typename...> typename Comparator,
           typename T,
           typename... Rest>
+    requires(concepts::comparator_metafunction<Comparator, T, Rest> and ...)
 consteval auto
-make_unique_tuple_if_impl(std::tuple<T, Rest...>)
+make_unique_typelist_if_impl(typelist<T, Rest...>)
 {
     if constexpr ((Comparator<T, Rest>::value or ...))
     {
-        return make_unique_tuple_if_impl<Comparator>(std::tuple<Rest...>{});
+        return make_unique_typelist_if_impl<Comparator>(typelist<Rest...>{});
     }
     else
     {
         if constexpr (sizeof...(Rest) > 0)
         {
-            using remaining = decltype(make_unique_tuple_if_impl<Comparator>(
-                std::tuple<Rest...>{}));
-            return std::tuple_cat(std::tuple<T>{}, remaining{});
+            using remaining
+                = decltype(make_unique_typelist_if_impl<Comparator>(
+                    typelist<Rest...>{}));
+            return typelist_cat<typelist<T>, remaining>{};
         }
         else
         {
-            return std::tuple<T>{};
+            return typelist<T>{};
         }
     }
 }
 
 // same as make_unique_tuple but two types T, U in TupleT are considered equal
 // if Comparator<T, U>::value is true
-template <template <typename...> typename Comparator, typename TupleT>
-using make_unique_tuple_if
-    = decltype(make_unique_tuple_if_impl<Comparator>(TupleT{}));
+template <template <typename...> typename Comparator, typename Typelist>
+using make_unique_typelist_if
+    = decltype(make_unique_typelist_if_impl<Comparator>(Typelist{}));
 
 // for convenience
-template <typename TupleT>
-using make_unique_tuple = make_unique_tuple_if<std::is_same, TupleT>;
+template <typename Typelist>
+using make_unique_typelist = make_unique_typelist_if<std::is_same, Typelist>;
 
 // returns a tuple of tuples, where tuple_i contains all the types in
 // TypesWithId pack with the same id value
@@ -239,16 +195,8 @@ group_by_id()
                 }(TypesWithId{})...);
         }(TypesWithId{})...);
 
-    return make_unique_tuple_if_impl(grouped_with_duplicates);
+    return make_unique_typelist_if_impl(grouped_with_duplicates);
 }
-
-// checks if T has a templated member named 'value' which evaluates to a bool
-// when provided a type Arg. this acts like a normal predicate function which
-// accepts a single argument
-template <template <typename...> typename T, typename Arg>
-concept TemplatePredicate = requires() {
-    { T<Arg>::value } -> std::convertible_to<bool>;
-};
 
 // returns the first type in given typelist that satisfies the given predicate,
 // or returns void if none found
@@ -262,95 +210,34 @@ concept TemplatePredicate = requires() {
 // would make it easier for the user to construct predicates (ie using
 // bind_front<>())
 template <template <typename...> typename Predicate, typename Typelist>
-using find_type_if = decltype(
-    []<typename... Types>(std::tuple<Types...>)
-    // NOTE: this requires() cluase crashes clang in version 16, so i remove it for now
-    //
-    // requires (TemplatePredicate<Predicate, Types> and ...)
-    {
-        constexpr auto foo = []<typename Type>(Type type) {
-            if constexpr (Predicate<Type>::value)
+    requires(is_typelist<Typelist>)
+            using find_type_if
+            = decltype([]<typename... Types>(typelist<Types...>)
+                           requires(
+                               concepts::predicate_metafunction_for<Predicate,
+                                                                    Types>
+                               and ...)
             {
-                return std::tuple<Type>{};
-            }
-            else
-            {
-                return std::tuple<>{};
-            }
-        };
-        constexpr auto found_tuple = std::tuple_cat(foo(Types{})...);
-        if constexpr (std::tuple_size_v<decltype(found_tuple)> == 0) {
-            // nothing found; return void
-            return;
-        } else {
-            // found at least 1, so return the first one.
-            return std::tuple_element_t<0, decltype(found_tuple)>{};
-        }
-        // return found_tuple;
-        // static_assert(std::tuple_size_v<decltype(found_tuple)> > 0, "did not find type satisfying given predicate in given typelist (expected at least one)");
-        // return std::tuple_element_t<0, decltype(found_tuple)>{};
-    }(Typelist{})
-);
-
-// L is a tuple of types which will be passed to the metafunction
-template <typename T, typename L>
-concept IsQuotedMetafunctionForList = requires {
-    []<typename... Types>(std::tuple<Types...>)
-    { static_assert((requires { T::template fn<Types>; } and ...)); }(L{});
-};
+                // we use conditional_t<> for brevity to select if each type
+                // should be added to the list of types satisfying the
+                // predicate
+                using found_tuple = typelist_cat<std::conditional_t<
+                    Predicate<Types>::value, typelist<Types>, typelist<>>...>;
+                if constexpr (std::tuple_size_v<found_tuple> == 0)
+                {
+                    // nothing found; return void
+                    return;
+                }
+                else
+                {
+                    // found at least 1, so return the first one.
+                    return std::tuple_element_t<0, found_tuple>{};
+                }
+            }(Typelist{}));
 
 // same as normal version, but accepts a quoted meta function as the predicate
-// template <typename QuotedPredicate, typename Typelist>
-//     requires(IsQuotedMetafunctionForList<QuotedPredicate, Typelist>)
-// using find_type_if_q = find_type_if<QuotedPredicate::template fn, Typelist>;
-template <typename QuotedPredicate, typename Typelist>
-using find_type_if_q = decltype(
-    []<typename... Types>(std::tuple<Types...>)
-    // NOTE: this requires() cluase crashes clang in version 16, so i remove it for now
-    //
-    // requires (TemplatePredicate<Predicate, Types> and ...)
-    {
-        constexpr auto foo = []<typename Type>(Type type) {
-            if constexpr (QuotedPredicate::template fn<Type>::value)
-            {
-                return std::tuple<Type>{};
-            }
-            else
-            {
-                return std::tuple<>{};
-            }
-        };
-        constexpr auto found_tuple = std::tuple_cat(foo(Types{})...);
-        if constexpr (std::tuple_size_v<decltype(found_tuple)> == 0) {
-            // nothing found; return void
-            return;
-        } else {
-            // found at least 1, so return the first one.
-            return std::tuple_element_t<0, decltype(found_tuple)>{};
-        }
-        // return found_tuple;
-        // static_assert(std::tuple_size_v<decltype(found_tuple)> > 0, "did not find type satisfying given predicate in given typelist (expected at least one)");
-        // return std::tuple_element_t<0, decltype(found_tuple)>{};
-    }(Typelist{})
-);
-
-#if 0
-// returns a tuple which contains for each element the type returned from
-// FunctionT<Type>::type for each type Type in Types
-template <template <typename> typename FunctionT, typename TypelistT>
-using transform = decltype(
-    []<typename... Types>(const Types...) {
-        constexpr auto foo = [](const auto type) {
-            return std::tuple<typename FunctionT<decltype(type)>::type>{};
-        };
-        constexpr auto x = std::tuple_cat(foo(Types{})...);
-        return x;
-    }(TypelistT{})
-);
-#endif
-
-template <template <typename> typename T, typename S>
-concept IsMetafunctionFor = requires() { typename T<S>::type; };
+template <concepts::quoted_metafunction QuotedPredicate, typename Typelist>
+using find_type_if_q = find_type_if<QuotedPredicate::template fn, Typelist>;
 
 // TODO: in most of these metafunctions, we instantiate a tuple like
 // tuple<...>{}. in doing so, we implicitly require that none of the types in
@@ -358,14 +245,14 @@ concept IsMetafunctionFor = requires() { typename T<S>::type; };
 // to fix this issue, we instantiate typelist<...>{} which places no
 // restriction on the type args when instantiated. then, we conver the typelist
 // to a tuple without instantiating
+// TODO: we probably dont need to rename<> to std::tuple anymore, since
+// typelist<> can handle most lists of types the user expects
 template <template <typename...> typename Fn, typename Typelist>
-using transform = rename<
-    decltype([]<typename... Types>(const std::tuple<Types...>)
-             // NOTE: this requires() clause causes clang++ to crash :/
-             // NOTE: this bug seems to have been patched in clang 19
-             // requires(IsMetafunctionFor<Fn, Types> and ... and true)
-             { return typelist<typename Fn<Types>::type...>{}; }(Typelist{})),
-    std::tuple>;
+using transform
+    = decltype([]<typename... Types>(typelist<Types...>)
+                   requires(concepts::metafunction_for<Fn, Types> and ...)
+               { return typelist<typename Fn<Types>::type...>{}; }(
+                   Typelist{}));
 
 // takes a template metafn that accepts multiple template arguments
 // FnT and some of those arguments Args. the member fn is a new
@@ -394,6 +281,7 @@ struct bind_front
 
 // call a quoted metafn Fn with arguments T
 template <typename Fn, typename... T>
+    requires(concepts::quoted_metafunction<Fn>)
 using invoke = typename Fn::template fn<T...>;
 
 // turns a non-quoted metafunction into a quoted metafunction suitable to be
@@ -402,16 +290,6 @@ template <template <typename...> typename Fn> struct quote
 {
     template <typename... ArgsT> using fn = Fn<ArgsT...>;
 };
-
-// NOTE: just use std::integral_constant<> with c++20
-#if 0
-// used to wrap an nttp so it can be passed as a type to a template
-// similar to std::integral_constant, but for any structural type
-template <auto Value> struct structural_constant
-{
-    static constexpr auto value = Value;
-};
-#endif
 
 };  // namespace mputils
 

@@ -7,7 +7,7 @@
 
 template <typename A, typename B> using Equivalent = std::is_same<A, B>;
 
-TEST(mputils, bind)
+TEST(mputils, bind_front)
 {
     // using Types = std::tuple<float, double, bool, int, unsigned>;
     using EquivalentToInt = regi::mputils::bind_front<Equivalent, int>;
@@ -18,7 +18,8 @@ TEST(mputils, bind)
 
 TEST(mputils, find_type_if)
 {
-    using Types = std::tuple<float, bool, double, bool, int, unsigned, bool>;
+    using Types = regi::mputils::typelist<float, bool, double, bool, int,
+                                          unsigned, bool>;
     using EquivalentToInt = regi::mputils::bind_front<Equivalent, int>;
     using EquivalentToBool = regi::mputils::bind_front<Equivalent, bool>;
     using EquivalentToLong = regi::mputils::bind_front<Equivalent, long>;
@@ -61,11 +62,12 @@ TEST(mputils, find_type_if_using_constexpr_string_label)
     //     = regi::mputils::bind_front<HasLabelEqualTo, TargetT>;
 
     using List1T
-        = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                     LabeledType<"target"_L>, LabeledType<"peanut"_L>>;
-    using List2T = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                              LabeledType<"target"_L>, LabeledType<"peanut"_L>,
-                              LabeledType<"target"_L>>;
+        = regi::mputils::typelist<LabeledType<"one"_L>, LabeledType<"five"_L>,
+                                  LabeledType<"target"_L>,
+                                  LabeledType<"peanut"_L>>;
+    using List2T = regi::mputils::typelist<
+        LabeledType<"one"_L>, LabeledType<"five"_L>, LabeledType<"target"_L>,
+        LabeledType<"peanut"_L>, LabeledType<"target"_L>>;
 
     using Found1T = regi::mputils::find_type_if<
         HasLabelEqualTo<target_label>::template fn, List1T>;
@@ -81,10 +83,11 @@ TEST(mputils, find_type_if_using_constexpr_string_label)
 
 TEST(mputils, transform)
 {
-    using Types = std::tuple<int, double, float, bool>;
+    using Types = regi::mputils::typelist<int, double, float, bool>;
     using X = regi::mputils::transform<std::add_pointer, Types>;
     static_assert(
-        std::is_same_v<X, std::tuple<int *, double *, float *, bool *>>);
+        std::is_same_v<
+            X, regi::mputils::typelist<int *, double *, float *, bool *>>);
 }
 
 template <typename A, typename B>
@@ -94,19 +97,19 @@ TEST(mputils, make_unique_tuple_if)
 {
     using namespace regi::literals;
 
-    using List1T = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                              LabeledType<"target"_L>, LabeledType<"peanut"_L>,
-                              LabeledType<"pistaccio"_L>>;
-    using List2T
-        = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                     LabeledType<"target"_L>, LabeledType<"target"_L>,
-                     LabeledType<"peanut"_L>, LabeledType<"target"_L>,
-                     LabeledType<"target"_L>, LabeledType<"peanut"_L>>;
+    using List1T = regi::mputils::typelist<
+        LabeledType<"one"_L>, LabeledType<"five"_L>, LabeledType<"target"_L>,
+        LabeledType<"peanut"_L>, LabeledType<"pistaccio"_L>>;
+    using List2T = regi::mputils::typelist<
+        LabeledType<"one"_L>, LabeledType<"five"_L>, LabeledType<"target"_L>,
+        LabeledType<"target"_L>, LabeledType<"peanut"_L>,
+        LabeledType<"target"_L>, LabeledType<"target"_L>,
+        LabeledType<"peanut"_L>>;
 
     using List1UniqueT
-        = regi::mputils::make_unique_tuple_if<LabelComparator, List1T>;
+        = regi::mputils::make_unique_typelist_if<LabelComparator, List1T>;
     using List2UniqueT
-        = regi::mputils::make_unique_tuple_if<LabelComparator, List2T>;
+        = regi::mputils::make_unique_typelist_if<LabelComparator, List2T>;
 
     // NOTE: currently, we are not checking that the computed 'unique' lists
     // contain the same types. currently, i am not interested in the order of
@@ -121,7 +124,7 @@ template <typename Typelist>
 using TypesAreUniqueByLabel = std::bool_constant<
     std::tuple_size_v<Typelist>
     == std::tuple_size_v<
-        regi::mputils::make_unique_tuple_if<LabelComparator, Typelist>>>;
+        regi::mputils::make_unique_typelist_if<LabelComparator, Typelist>>>;
 
 // test if we can successfully write an algorithm to check if a typelist
 // contains unique types satisfying a predicate using mputils primitives
@@ -129,14 +132,14 @@ TEST(mputils, check_if_typelist_has_unique_types_by_label)
 {
     using namespace regi::literals;
 
-    using List1T = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                              LabeledType<"target"_L>, LabeledType<"peanut"_L>,
-                              LabeledType<"pistaccio"_L>>;
-    using List2T
-        = std::tuple<LabeledType<"one"_L>, LabeledType<"five"_L>,
-                     LabeledType<"target"_L>, LabeledType<"target"_L>,
-                     LabeledType<"peanut"_L>, LabeledType<"target"_L>,
-                     LabeledType<"target"_L>, LabeledType<"peanut"_L>>;
+    using List1T = regi::mputils::typelist<
+        LabeledType<"one"_L>, LabeledType<"five"_L>, LabeledType<"target"_L>,
+        LabeledType<"peanut"_L>, LabeledType<"pistaccio"_L>>;
+    using List2T = regi::mputils::typelist<
+        LabeledType<"one"_L>, LabeledType<"five"_L>, LabeledType<"target"_L>,
+        LabeledType<"target"_L>, LabeledType<"peanut"_L>,
+        LabeledType<"target"_L>, LabeledType<"target"_L>,
+        LabeledType<"peanut"_L>>;
 
     static_assert(TypesAreUniqueByLabel<List1T>::value);
     static_assert(not TypesAreUniqueByLabel<List2T>::value);
@@ -169,4 +172,44 @@ TEST(mputils, std_tuple_size_works_with_typelist)
     using L = regi::mputils::typelist<int, bool, double>;
 
     static_assert(std::tuple_size_v<L> == 3);
+}
+
+TEST(mputils, typelist_cat)
+{
+    using L1 = regi::mputils::typelist<int, bool, double>;
+    using L2 = regi::mputils::typelist<float, long>;
+    using L3 = regi::mputils::typelist<unsigned, void>;
+
+    using L = regi::mputils::typelist_cat<L1, L2, L3>;
+    using Expected = regi::mputils::typelist<int, bool, double, float, long,
+                                             unsigned, void>;
+
+    static_assert(std::is_same_v<L, Expected>);
+}
+
+TEST(mputils, typelist_cat_with_empty_list)
+{
+    using L1 = regi::mputils::typelist<int, bool, double>;
+    using L2 = regi::mputils::typelist<>;
+    using L3 = regi::mputils::typelist<unsigned, void>;
+
+    using L = regi::mputils::typelist_cat<L1, L2, L3>;
+    using Expected
+        = regi::mputils::typelist<int, bool, double, unsigned, void>;
+
+    static_assert(std::is_same_v<L, Expected>);
+}
+
+struct is_int_q
+{
+    template <typename T> using fn = std::is_same<T, int>;
+};
+
+TEST(mputils, find_type_if_q)
+{
+    using L = regi::mputils::typelist<bool, double, float, int, long>;
+
+    using Actual = regi::mputils::find_type_if_q<is_int_q, L>;
+
+    static_assert(std::is_same_v<Actual, int>);
 }

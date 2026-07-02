@@ -52,7 +52,7 @@ struct write_request
             = regi::mputils::transform<wrapped_label_to_register_type,
                                        wrapped_bit_range_labels>;
         using unique_register_types
-            = regi::mputils::make_unique_tuple<register_types>;
+            = regi::mputils::make_unique_typelist<register_types>;
         using register_types_with_values
             = regi::mputils::transform<to_register_with_value,
                                        unique_register_types>;

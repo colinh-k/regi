@@ -109,7 +109,7 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
         // think we should make them unique based on their internal id, which
         // would require make_unique_tuple_if<>
         using unique_register_types
-            = mputils::make_unique_tuple<register_types>;
+            = mputils::make_unique_typelist<register_types>;
         return unique_register_types{};
 #if 0
         using ids_tuple = typename ReadRequest::ids;

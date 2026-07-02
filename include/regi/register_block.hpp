@@ -14,11 +14,11 @@ template <typename Bus, typename... RegisterDescriptions>
 // TODO: enabling this requires() clause fails to compile due to 'error: no
 // template named "fn"'
 //
-// requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
+requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
 struct register_block
 {
     using bus_type = Bus;
-    using registers = std::tuple<RegisterDescriptions...>;
+    using registers = mputils::typelist<RegisterDescriptions...>;
 
     // returns a  bit range type belonging to the
     // given register that has a label equal to the given

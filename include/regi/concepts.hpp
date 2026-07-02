@@ -45,6 +45,36 @@ concept IsIdentifier = requires() {
     { T::id } -> std::convertible_to<std::size_t>;
 };
 
+template <template <typename...> typename T, typename S>
+concept metafunction_for = requires { typename T<S>::type; };
+
+// a type which accepts a single template parameter and yields a bool. useful
+// to pass as predicates to tmp algorithms
+template <template <typename...> typename T, typename Arg>
+concept predicate_metafunction_for = requires {
+    { T<Arg>::value } -> std::convertible_to<bool>;
+};
+
+// L is a tuple of types which will be passed to the metafunction
+// TODO: this concept is not very well-posed; we need a better way to check
+// that every argument we intend to pass to the quoted function is valid. im
+// not rlly sure there is a good way to determine a 'valid' result, since any
+// type is technically valid. all we need to check is that fn is a template
+// member of T, that yields a type. think about it some more bc this may be
+// what we have now... idk
+// TODO: i arbitrarily use 'int' as the fn<> parameter since this will make
+// sure fn<> can accept exactly one parameter (i think). this will give strange
+// error messages if user supplies a non-conforming type, which is bad for the
+// user experience
+template <typename T>
+concept quoted_metafunction = requires { typename T::template fn<int>; };
+
+// binary metafunction intended to check if two types are equal
+template <template <typename...> typename T, typename Arg1, typename Arg2>
+concept comparator_metafunction = requires {
+    { T<Arg1, Arg2>::value } -> std::convertible_to<bool>;
+};
+
 };  // namespace concepts
 
 };  // namespace regi

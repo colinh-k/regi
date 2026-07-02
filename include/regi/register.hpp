@@ -40,7 +40,7 @@ struct register_description
     using address_type = decltype(Address);
     static constexpr auto address = Address;
 
-    using bit_ranges = std::tuple<BitRanges...>;
+    using bit_ranges = mputils::typelist<BitRanges...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
@@ -66,7 +66,7 @@ struct register_description
     using TypesAreUniqueByLabel = std::bool_constant<
         std::tuple_size_v<Typelist>
         == std::tuple_size_v<
-            regi::mputils::make_unique_tuple_if<LabelComparator, Typelist>>>;
+            regi::mputils::make_unique_typelist_if<LabelComparator, Typelist>>>;
 
     static_assert(TypesAreUniqueByLabel<bit_ranges>::value);
 
