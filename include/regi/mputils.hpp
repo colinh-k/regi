@@ -43,6 +43,7 @@ using rename = typename rename_impl<A, B>::type;
 // versions of std::tuple*<> utilities to work on typelist. i just need to
 // implement tuple_cat() for typelist
 
+#if 0
 //
 // custom specialization so typelist can work with std::tuple_element
 // this should allow us to just work with typelist<> whenever we need to
@@ -62,6 +63,7 @@ struct std::tuple_size<regi::mputils::typelist<Types...>>
 {
 };
 //
+#endif
 
 namespace regi
 {
@@ -87,9 +89,15 @@ namespace mputils
 template <typename... Types> struct typelist
 {
     consteval static auto
+    size()
+    {
+        return sizeof...(Types);
+    }
+
+    consteval static auto
     is_empty()
     {
-        return sizeof...(Types) == 0;
+        return size() == 0;
     }
 
     // TODO: idk if this is rlly needed
@@ -100,6 +108,10 @@ template <typename... Types> struct typelist
         return std::disjunction<std::is_same<T, Types>...>::value;
     }
 };
+
+// replacement for std::tuple_element_t<> for typelist<>
+template <std::size_t I, typename Typelist>
+using typelist_type_at = std::tuple_element_t<I, rename<Typelist, std::tuple>>;
 
 // useful to succintly define fold expression in typelist_cat
 template <typename... Ts, typename... Us>
@@ -122,7 +134,8 @@ concept is_typelist
 // typelist<T...> which contains every type argument from each given typelist<>
 template <typename... Typelists>
     requires(is_typelist<Typelists> and ...)
-using typelist_cat = decltype([]() { return (Typelists{} + ...); }());
+using typelist_cat
+    = decltype([]() { return (Typelists{} + ... + typelist<>{}); }());
 
 // https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
 // only keeps the last remaining duplicate element of the tuple
@@ -221,9 +234,9 @@ template <template <typename...> typename Predicate, typename Typelist>
                 // we use conditional_t<> for brevity to select if each type
                 // should be added to the list of types satisfying the
                 // predicate
-                using found_tuple = typelist_cat<std::conditional_t<
+                using found_list = typelist_cat<std::conditional_t<
                     Predicate<Types>::value, typelist<Types>, typelist<>>...>;
-                if constexpr (std::tuple_size_v<found_tuple> == 0)
+                if constexpr (found_list::size() == 0)
                 {
                     // nothing found; return void
                     return;
@@ -231,7 +244,8 @@ template <template <typename...> typename Predicate, typename Typelist>
                 else
                 {
                     // found at least 1, so return the first one.
-                    return std::tuple_element_t<0, found_tuple>{};
+                    // return std::tuple_element_t<0, found_list>{};
+                    return typelist_type_at<0, found_list>{};
                 }
             }(Typelist{}));
 

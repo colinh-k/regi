@@ -116,15 +116,15 @@ TEST(mputils, make_unique_tuple_if)
     // the types, and i think the implementation potentially removes types from
     // the front, so idk how to check for that here... this is good enough for
     // now
-    static_assert(std::tuple_size_v<List1UniqueT> == 5);
-    static_assert(std::tuple_size_v<List2UniqueT> == 4);
+    static_assert(List1UniqueT::size() == 5);
+    static_assert(List2UniqueT::size() == 4);
 }
 
 template <typename Typelist>
 using TypesAreUniqueByLabel = std::bool_constant<
-    std::tuple_size_v<Typelist>
-    == std::tuple_size_v<
-        regi::mputils::make_unique_typelist_if<LabelComparator, Typelist>>>;
+    Typelist::size()
+    == regi::mputils::make_unique_typelist_if<LabelComparator,
+                                              Typelist>::size()>;
 
 // test if we can successfully write an algorithm to check if a typelist
 // contains unique types satisfying a predicate using mputils primitives
@@ -155,23 +155,23 @@ TEST(mputils, rename)
     static_assert(std::is_same_v<T, E>);
 }
 
-TEST(mputils, std_tuple_element_works_with_typelist)
+// TEST(mputils, typelist_type_at)
+// {
+//     using L = regi::mputils::typelist<int, bool, double>;
+//     using L0 = std::tuple_element_t<0, L>;
+//     using L1 = std::tuple_element_t<1, L>;
+//     using L2 = std::tuple_element_t<2, L>;
+//
+//     static_assert(std::is_same_v<L0, int>);
+//     static_assert(std::is_same_v<L1, bool>);
+//     static_assert(std::is_same_v<L2, double>);
+// }
+
+TEST(mputils, typelist_size)
 {
     using L = regi::mputils::typelist<int, bool, double>;
-    using L0 = std::tuple_element_t<0, L>;
-    using L1 = std::tuple_element_t<1, L>;
-    using L2 = std::tuple_element_t<2, L>;
 
-    static_assert(std::is_same_v<L0, int>);
-    static_assert(std::is_same_v<L1, bool>);
-    static_assert(std::is_same_v<L2, double>);
-}
-
-TEST(mputils, std_tuple_size_works_with_typelist)
-{
-    using L = regi::mputils::typelist<int, bool, double>;
-
-    static_assert(std::tuple_size_v<L> == 3);
+    static_assert(L::size() == 3);
 }
 
 TEST(mputils, typelist_cat)
@@ -200,6 +200,14 @@ TEST(mputils, typelist_cat_with_empty_list)
     static_assert(std::is_same_v<L, Expected>);
 }
 
+TEST(mputils, typelist_cat_with_no_lists)
+{
+    using Actual = regi::mputils::typelist_cat<>;
+    using Expected = regi::mputils::typelist<>;
+
+    static_assert(std::is_same_v<Actual, Expected>);
+}
+
 struct is_int_q
 {
     template <typename T> using fn = std::is_same<T, int>;
@@ -212,4 +220,18 @@ TEST(mputils, find_type_if_q)
     using Actual = regi::mputils::find_type_if_q<is_int_q, L>;
 
     static_assert(std::is_same_v<Actual, int>);
+}
+
+TEST(mputils, typelist_type_at)
+{
+    using L = regi::mputils::typelist<bool, int, double, float>;
+    using Actual0 = regi::mputils::typelist_type_at<0, L>;
+    using Actual1 = regi::mputils::typelist_type_at<1, L>;
+    using Actual2 = regi::mputils::typelist_type_at<2, L>;
+    using Actual3 = regi::mputils::typelist_type_at<3, L>;
+
+    static_assert(std::is_same_v<Actual0, bool>);
+    static_assert(std::is_same_v<Actual1, int>);
+    static_assert(std::is_same_v<Actual2, double>);
+    static_assert(std::is_same_v<Actual3, float>);
 }
