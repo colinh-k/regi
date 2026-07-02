@@ -14,7 +14,7 @@ template <typename Bus, typename... RegisterDescriptions>
 // TODO: enabling this requires() clause fails to compile due to 'error: no
 // template named "fn"'
 //
-requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
+    requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
 struct register_block
 {
     using bus_type = Bus;
@@ -46,7 +46,13 @@ struct register_block
             {
                 using found = RegisterT::template find_bit_range_by_label<
                     WrappedLabelT::value>;
-                return found{};
+
+                // NOTE: must use if constexpr() since 'found' might be 'void', and it is illegal to write 'return void{};'
+                if constexpr (std::is_void_v<found>) {
+                    return;
+                } else {
+                    return found{};
+                }
             }
         }());
     };
