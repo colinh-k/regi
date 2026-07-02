@@ -1,4 +1,4 @@
-name: ci tests
+name: unit tests
 
 on:
   push:
@@ -47,6 +47,12 @@ jobs:
         with:
           release: "latest"
           # path-env-var: TOOLCHAIN_PATH
+
+      - name: install latest gcc
+        if: matrix.os == 'ubuntu-latest'
+        uses: egor-tensin/setup-gcc@v2
+        with:
+          version: latest
 
       - name: run workflow preset
         run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
