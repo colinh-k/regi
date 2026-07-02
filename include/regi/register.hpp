@@ -102,7 +102,7 @@ struct register_description
                 // using FoundT
                 //     = regi::mputils::find_type_if_q<HasLabelEqualTo<BitRangeLabel>, bit_ranges>;
                 using FoundT
-                    = typename regi::mputils::find_type_if<HasLabelEqualToTarget::template fn, bit_ranges>;
+                    = regi::mputils::find_type_if<HasLabelEqualToTarget::template fn, bit_ranges>;
 
                 if constexpr (std::is_same_v<FoundT, void>) {
                     return;

@@ -239,3 +239,9 @@ TEST(mputils, typelist_type_at)
 // TODO: FOR NEXT TIME: the issue with compiling using gcc might be related to
 // the use of 'typename' on the rhs of a 'using' statement. try putting
 // typename everywhere we use template aliases
+// NOTE: above todo does not help
+// TODO: for next time: investigate if the issue is with
+// decltype(lambda(return;)). on clang, this evaluates to 'void', which can be
+// assigned to a type alias. but see if this is the reason gcc is having
+// trouble. test it on compiler explorere
+// UPDATE: above todo does not seem to be an issue....
