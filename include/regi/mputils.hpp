@@ -234,7 +234,7 @@ template <template <typename...> typename Predicate, typename Typelist>
                 // we use conditional_t<> for brevity to select if each type
                 // should be added to the list of types satisfying the
                 // predicate
-                using found_list = typelist_cat<std::conditional_t<
+                using found_list = typelist_cat<typename std::conditional_t<
                     Predicate<Types>::value, typelist<Types>, typelist<>>...>;
                 if constexpr (found_list::size() == 0)
                 {

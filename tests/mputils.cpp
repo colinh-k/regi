@@ -245,3 +245,7 @@ TEST(mputils, typelist_type_at)
 // assigned to a type alias. but see if this is the reason gcc is having
 // trouble. test it on compiler explorere
 // UPDATE: above todo does not seem to be an issue....
+//
+// TODO: perhaps we need to put 'typename' before nested template arguments,
+// like 'typelist_cat<typename std::conditional_t<
+// Predicate<Types>::value, typelist<Types>, typelist < >> ... >' ?
