@@ -135,7 +135,7 @@ concept is_typelist
 template <typename... Typelists>
     requires(is_typelist<Typelists> and ...)
 using typelist_cat
-    = decltype([]() { return (Typelists{} + ... + typelist<>{}); }());
+    = decltype((Typelists{} + ... + typelist<>{}));
 
 // https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
 // only keeps the last remaining duplicate element of the tuple

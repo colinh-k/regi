@@ -118,6 +118,17 @@ ninja: build stopped: subcommand failed.
 - june 30 2026: clang crashed when trying to compile some previous versions of the code. i then tried to update my machine's compiler, which required me to update macos and the xcode command line tools. this process of updating the tools was a little unintuitive, so i put some tips below:
     - if xcode app is installed, then `xcode-select --install <command line tools label>` alone will not update the default compiler `clang`; in addition, you need to switch the dev tools path via `xcode-select -s /Library/Developer/CommandLineTools/` after installing the tools. this will make the default compilers point to the latest compiler versions in the command line tools installation, instead of the xcode app isntallation
 
-- NOTE: i just got done updating the mputils code to use typelist<> instead of std::tuple<>. the problem was bc some tmp algorithms might end up instantiateing `tuple<void>{}`, which is illegal. i just found out about `decalval()` which might have saved all this work; perhaps using `declval(std::tuple<void>)` would have given us the desired behaviour without changing everyhing to `typelist<>`. oh well... keep that in mind for the future
+- NOTE: i just got done updating the mputils code to use typelist<> instead of std::tuple<>. the problem was bc some tmp algorithms might end up instantiateing `tuple<void>{}`, which is illegal. i just found out about `std::decalval<>()` which might have saved all this work; perhaps using `declval(std::tuple<void>)` would have given us the desired behaviour without changing everyhing to `typelist<>`. oh well... keep that in mind for the future
 
 - NOTE: i think we should add `std::remove_cvref_t<>` everywhere we check type compatibility so users can pass const/volatile-qualified types to tmp algorithms.
+
+- BUG: mysterious error when compiling with gcc on ubuntu-latest (also occurs with gcc on compiler explorer). `error: 'found_list' has not been defined`, where `found_list` is a type alias result of `typelist_cat<>` (usually in `mputils::find_type_if<>`).
+    - SOLUTION: change the implementation of `typelist_cat<>` to remove the lambda:
+    ```c++
+    template <typename... Typelists>
+    using typelist_cat
+        // = decltype([]() { return (Typelists{} + ... + typelist<>{}); }()); // old
+        = decltype((Typelists{} + ... + typelist<>{})); // new
+    ```
+    idk WHY this works; idk why the lambda approach is wrong, but without the lambda is indeed simpler anyway
+    - TODO: find out what the problem is with using a lambda inside decltype() in this way. i use this trick in many places, so i suspect the issue is with the `+` operator and parameter pack somehow ?
