@@ -48,11 +48,25 @@ jobs:
           release: "latest"
           # path-env-var: TOOLCHAIN_PATH
 
-      - name: install latest gcc
+        # TODO: make a note in the readme of the expected minimum gcc (and clang) version. older versions result in compiler errors, which are due to compiler bugs (i think)
+      - name: update to latest gcc version
         if: matrix.os == 'ubuntu-latest'
-        uses: egor-tensin/setup-gcc@v2
-        with:
-          version: latest
+        env:
+          gcc-version: 16
+        run: |
+          # remove old aliases
+          sudo update-alternatives --remove-all gcc
+          sudo update-alternatives --remove-all g++
+          # install new version
+          sudo apt install gcc-${{ env.gcc-version }} g++-${{ env.gcc-version }}
+          # setup aliases to point at new version
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-${{ env.gcc-version }} 20
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-${{ env.gcc-version }} 20
+          sudo update-alternatives --set gcc /usr/bin/gcc-${{ env.gcc-version }}
+          sudo update-alternatives --set g++ /usr/bin/g++-${{ env.gcc-version }}
+
+          # sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-10 100 --slave /usr/bin/g++ g++ /usr/bin/g++-10 --slave /usr/bin/gcov gcov /usr/bin/gcov-10
+          # sudo update-alternatives --set gcc /usr/bin/gcc-10
 
       - name: run workflow preset
         run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
