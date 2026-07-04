@@ -71,6 +71,14 @@ namespace regi
 namespace mputils
 {
 
+template <typename... Lambdas> struct multilambda : Lambdas...
+{
+    using Lambdas::operator()...;
+};
+// deduction guide to avoid specifying a ctor which might copy the lambdas
+template <typename... Lambdas>
+multilambda(Lambdas...) -> multilambda<Lambdas...>;
+
 // TODO: sometimes, we want to pass predicates/metafns to metafunctions here
 // which accept nttps and/or typenames. currently, the user must wrap an nttp
 // in a std::integral_constant<> in order to use the algorithms here. find out
@@ -88,16 +96,18 @@ namespace mputils
 
 template <typename... Types> struct typelist
 {
-    consteval static auto
-    size()
-    {
-        return sizeof...(Types);
-    }
+    // consteval static auto
+    // size()
+    // {
+    //     return sizeof...(Types);
+    // }
+
+    static constexpr auto size = sizeof...(Types);
 
     consteval static auto
     is_empty()
     {
-        return size() == 0;
+        return size == 0;
     }
 
     // TODO: idk if this is rlly needed
@@ -134,8 +144,7 @@ concept is_typelist
 // typelist<T...> which contains every type argument from each given typelist<>
 template <typename... Typelists>
     requires(is_typelist<Typelists> and ...)
-using typelist_cat
-    = decltype((Typelists{} + ... + typelist<>{}));
+using typelist_cat = decltype((Typelists{} + ... + typelist<>{}));
 
 // https://stackoverflow.com/questions/55941964/how-to-filter-duplicate-types-from-tuple-c
 // only keeps the last remaining duplicate element of the tuple
@@ -236,7 +245,7 @@ template <template <typename...> typename Predicate, typename Typelist>
                 // predicate
                 using found_list = typelist_cat<typename std::conditional_t<
                     Predicate<Types>::value, typelist<Types>, typelist<>>...>;
-                if constexpr (found_list::size() == 0)
+                if constexpr (found_list::size == 0)
                 {
                     // nothing found; return void
                     return;

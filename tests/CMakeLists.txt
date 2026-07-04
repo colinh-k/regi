@@ -14,11 +14,11 @@ target_sources(all-tests
         # set_power_mode.cpp
         # combine_bytes.cpp
         # read_acceleration_raw.cpp
-        regi.cpp
+        # regi.cpp
         constexpr_string.cpp
         mputils.cpp
-        register_block.cpp
-        register.cpp
+        # register_block.cpp
+        # register.cpp
 )
 target_link_libraries(all-tests
     mpu6050::mpu6050

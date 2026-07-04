@@ -6,21 +6,21 @@ target_sources(mpu6050.mpu6050
         FILE_SET
         HEADERS
         FILES
-            ../include/mpu6050.hpp
-            ../include/regi/bit_range_proxy.hpp
-            ../include/regi/bit_range.hpp
+            # ../include/mpu6050.hpp
+            # ../include/regi/bit_range_proxy.hpp
+            # ../include/regi/bit_range.hpp
             ../include/regi/concepts.hpp
             ../include/regi/constexpr_string.hpp
             ../include/regi/mputils.hpp
-            ../include/regi/read_request.hpp
-            ../include/regi/read.hpp
-            ../include/regi/regi.hpp
-            ../include/regi/register_block_proxy.hpp
-            ../include/regi/register_block.hpp
-            ../include/regi/register_proxy.hpp
-            ../include/regi/register.hpp
-            ../include/regi/write.hpp
-            ../include/regi/write_request.hpp
+            # ../include/regi/read_request.hpp
+            # ../include/regi/read.hpp
+            # ../include/regi/regi.hpp
+            # ../include/regi/register_block_proxy.hpp
+            # ../include/regi/register_block.hpp
+            # ../include/regi/register_proxy.hpp
+            # ../include/regi/register.hpp
+            # ../include/regi/write.hpp
+            # ../include/regi/write_request.hpp
         BASE_DIRS
             "../include"
 

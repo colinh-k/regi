@@ -75,6 +75,24 @@ concept comparator_metafunction = requires {
     { T<Arg1, Arg2>::value } -> std::convertible_to<bool>;
 };
 
+// TODO: multilambda should be in its own file
+template <typename... Lambdas> struct multilambda : Lambdas...
+{
+    using Lambdas::operator()...;
+};
+// deduction guide to avoid specifying a ctor which might copy the lambdas
+template <typename... Lambdas>
+multilambda(Lambdas...) -> multilambda<Lambdas...>;
+
+// constrains T to be a template type matching TargetT, but T and TargetT may
+// have different template arguments
+// eg is_template_of<std::tuple<int, float>, std::tuple> is legal
+template <typename T, template <typename...> typename TargetT>
+concept is_template_of = decltype(multilambda{
+    []<typename... U>(const TargetT<U...> &) { return std::true_type{}; },
+    [](const auto &) { return std::false_type{}; },
+}(std::declval<T>()))::value;
+
 };  // namespace concepts
 
 };  // namespace regi

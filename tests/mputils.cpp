@@ -116,15 +116,15 @@ TEST(mputils, make_unique_tuple_if)
     // the types, and i think the implementation potentially removes types from
     // the front, so idk how to check for that here... this is good enough for
     // now
-    static_assert(List1UniqueT::size() == 5);
-    static_assert(List2UniqueT::size() == 4);
+    static_assert(List1UniqueT::size == 5);
+    static_assert(List2UniqueT::size == 4);
 }
 
 template <typename Typelist>
 using TypesAreUniqueByLabel = std::bool_constant<
-    Typelist::size()
+    Typelist::size
     == regi::mputils::make_unique_typelist_if<LabelComparator,
-                                              Typelist>::size()>;
+                                              Typelist>::size>;
 
 // test if we can successfully write an algorithm to check if a typelist
 // contains unique types satisfying a predicate using mputils primitives
@@ -171,7 +171,7 @@ TEST(mputils, typelist_size)
 {
     using L = regi::mputils::typelist<int, bool, double>;
 
-    static_assert(L::size() == 3);
+    static_assert(L::size == 3);
 }
 
 TEST(mputils, typelist_cat)

@@ -132,3 +132,5 @@ ninja: build stopped: subcommand failed.
     ```
     idk WHY this works; idk why the lambda approach is wrong, but without the lambda is indeed simpler anyway
     - TODO: find out what the problem is with using a lambda inside decltype() in this way. i use this trick in many places, so i suspect the issue is with the `+` operator and parameter pack somehow ?
+
+- BUG: (might be related to previous bug) `error: '<expression error>' in namespace 'regi::mputils' does not name a type` (occurs for `... = regi::mputils::find_type_if<HasLabelEqualToTarget::template fn, bit_ranges>;`)
