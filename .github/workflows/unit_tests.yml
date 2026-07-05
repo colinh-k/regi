@@ -52,7 +52,7 @@ jobs:
       - name: update to latest gcc version
         if: matrix.os == 'ubuntu-latest'
         env:
-          gcc-version: 16
+          gcc-version: 14
         run: |
           # remove old aliases
           sudo update-alternatives --remove-all gcc
