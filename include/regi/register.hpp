@@ -64,9 +64,9 @@ struct register_description
     // List is a list of types since it is a typename template parameter
     template <typename Typelist>
     using TypesAreUniqueByLabel = std::bool_constant<
-        Typelist::size()
+        Typelist::size
         == regi::mputils::make_unique_typelist_if<LabelComparator,
-                                                  Typelist>::size()>;
+                                                  Typelist>::size>;
 
     static_assert(TypesAreUniqueByLabel<bit_ranges>::value);
 
@@ -532,7 +532,7 @@ template <template <typename...> typename Predicate, typename Typelist>
                 // predicate
                 using found_list = typelist_cat<typename std::conditional_t<
                     Predicate<Types>::value, typelist<Types>, typelist<>>...>;
-                if constexpr (found_list::size() == 0)
+                if constexpr (found_list::size == 0)
                 {
                     // nothing found; return void
                     return;
@@ -793,9 +793,9 @@ struct register_description
     // List is a list of types since it is a typename template parameter
     template <typename Typelist>
     using TypesAreUniqueByLabel = std::bool_constant<
-        Typelist::size()
+        Typelist::size
         == regi::mputils::make_unique_typelist_if<LabelComparator,
-                                                  Typelist>::size()>;
+                                                  Typelist>::size>;
 
     static_assert(TypesAreUniqueByLabel<bit_ranges>::value);
 
