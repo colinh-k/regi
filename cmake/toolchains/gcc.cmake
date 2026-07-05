@@ -1,5 +1,6 @@
-set(CMAKE_C_COMPILER gcc)
-set(CMAKE_CXX_COMPILER g++)
+# NOTE: due to the struggles involved with installing a new gnu compiler version and updating the default gcc/g++ commands, our project will just inherit the CC/CXX variables from the environment to find the proper compiler. please select a recent gcc version >=14
+# set(CMAKE_C_COMPILER gcc)
+# set(CMAKE_CXX_COMPILER g++)
 
 # these must be passed to both compiler and linker
 set(TOOLCHAIN_SANITIZER_FLAGS -fsanitize=address,pointer-compare,pointer-subtract,undefined)
