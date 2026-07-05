@@ -65,6 +65,6 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         env:
           gcc-version: 14
-          CC: gcc-${{ env.gcc-version }}
-          CXX: g++-${{ env.gcc-version }}
+          CC: /usr/bin/gcc-${{ env.gcc-version }}
+          CXX: /usr/bin/g++-${{ env.gcc-version }}
         run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
