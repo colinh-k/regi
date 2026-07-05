@@ -53,10 +53,18 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         env:
           gcc-version: 14
-          CC: gcc-${{ env.gcc-version }}
-          CXX: g++-${{ env.gcc-version }}
         run: |
           sudo apt install gcc-${{ env.gcc-version }} g++-${{ env.gcc-version }}
 
+        # TODO: it seems like a hack to provide two cmake steps, one if ubuntu and andother for other os. all im trying to do is set the CC/CXX env vars only for ubuntu version, which uses gcc, but im too lazy to configure the default gcc/g++ to point at the latest installed version (installed above)
       - name: run workflow preset
+        if: matrix.os != 'ubuntu-latest'
+        run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
+
+      - name: run workflow preset
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          gcc-version: 14
+          CC: gcc-${{ env.gcc-version }}
+          CXX: g++-${{ env.gcc-version }}
         run: cmake --workflow ${{ matrix.preset-prefix }}-${{ matrix.preset-suffix }}
