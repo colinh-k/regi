@@ -25,7 +25,7 @@ struct NullBus
 
 TEST(register_block, find_bit_range_by_label)
 {
-    using namespace regi::literals;
+    using namespace tmcpp::literals;
 
     using A = regi::bit_range<"A"_L, std::uint8_t, 7, 6>;
     using B = regi::bit_range<"B"_L, std::uint8_t, 5, 1>;

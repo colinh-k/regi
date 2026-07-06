@@ -1,8 +1,8 @@
 # these configuration steps are copied from the google test documentation, using the latest git hash at the time of writing
 include(FetchContent)
-FetchContent_Declare(
-  googletest
-  URL https://github.com/google/googletest/archive/d72f9c8aea6817cdf1ca0ac10887f328de7f3da2.zip
+FetchContent_Declare(googletest
+    URL
+        https://github.com/google/googletest/archive/d72f9c8aea6817cdf1ca0ac10887f328de7f3da2.zip
 )
 # For Windows: Prevent overriding the parent project's compiler/linker settings
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
@@ -15,14 +15,14 @@ target_sources(all-tests
         # combine_bytes.cpp
         # read_acceleration_raw.cpp
         regi.cpp
-        constexpr_string.cpp
-        mputils.cpp
         register_block.cpp
         register.cpp
 )
 target_link_libraries(all-tests
-    mpu6050::mpu6050
-    GTest::gtest_main
+    PRIVATE
+        # tmcpp::tmcpp
+        regi::regi
+        GTest::gtest_main
 )
 
 # using these options, we do not have to write a main() fn in the test code.

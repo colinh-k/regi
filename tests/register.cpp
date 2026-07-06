@@ -28,7 +28,7 @@ TEST(register_t, find_bit_range_by_label)
     // check that we can extract bit range types from both registers and
     // register_blocks, and that lookup fails for bit ranges that do not exist
     // in those containers
-    using namespace regi::literals;
+    using namespace tmcpp::literals;
 
     using A = regi::bit_range<"A"_L, std::uint8_t, 7, 6>;
     using B = regi::bit_range<"B"_L, std::uint8_t, 5, 1>;

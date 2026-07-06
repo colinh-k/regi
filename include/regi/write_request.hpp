@@ -1,7 +1,6 @@
 #pragma once
 
-#include "regi/constexpr_string.hpp"
-#include "regi/mputils.hpp"
+#include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
@@ -16,7 +15,7 @@ template <typename RegisterT> struct register_with_value
     storage_type value;
 };
 
-template <typename RegisterBlock, ConstexprString... BitRangeLabels>
+template <typename RegisterBlock, tmcpp::ConstexprString... BitRangeLabels>
 struct write_request
 {
     // a tuple where each type is a wrapped version of the given bit range
@@ -48,14 +47,12 @@ struct write_request
     // type found. this will hold the actual register value
     static constexpr auto foo = []()
     {
-        using register_types
-            = regi::mputils::transform<wrapped_label_to_register_type,
-                                       wrapped_bit_range_labels>;
+        using register_types = tmcpp::transform<wrapped_label_to_register_type,
+                                                wrapped_bit_range_labels>;
         using unique_register_types
-            = regi::mputils::make_unique_typelist<register_types>;
+            = tmcpp::make_unique_typelist<register_types>;
         using register_types_with_values
-            = regi::mputils::transform<to_register_with_value,
-                                       unique_register_types>;
+            = tmcpp::transform<to_register_with_value, unique_register_types>;
 
         return register_types_with_values{};
     };

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "regi/concepts.hpp"
-#include "regi/constexpr_string.hpp"
-#include "regi/mputils.hpp"
 #include <type_traits>
+
+#include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
@@ -18,7 +18,7 @@ template <typename Bus, typename... RegisterDescriptions>
 struct register_block
 {
     using bus_type = Bus;
-    using registers = mputils::typelist<RegisterDescriptions...>;
+    using registers = tmcpp::typelist<RegisterDescriptions...>;
 
     // returns a  bit range type belonging to the
     // given register that has a label equal to the given
@@ -63,16 +63,16 @@ struct register_block
 
     // returns the bit range type that has the given label, or void if not
     // found in this block
-    template <ConstexprString BitRangeLabel>
+    template <tmcpp::ConstexprString BitRangeLabel>
     using find_bit_range_by_label = decltype([](){
         using WrappedBitRangeLabel = std::integral_constant<decltype(BitRangeLabel), BitRangeLabel>;
-        using FindBitRangeLabel = regi::mputils::bind_front<to_bit_range_for_register, WrappedBitRangeLabel>;
+        using FindBitRangeLabel = tmcpp::bind_front<to_bit_range_for_register, WrappedBitRangeLabel>;
         // a tuple of tuples, where each tuple is a list of bit ranges within the correspoding register matching the requested label. presumably, only one of these lists will have nonzer length, in particular, there will be a single list with 1 element, if found
         // a tuple of bit range types, or void types (if the id was not found for a particular register).
-        using FoundBitRanges = regi::mputils::transform<FindBitRangeLabel::template fn, registers>;
+        using FoundBitRanges = tmcpp::transform<FindBitRangeLabel::template fn, registers>;
         // find whichever type is non void (should be only one)
         // TODO: make sure we enforce uniqueness of ids somewhere before here (like in the register type itself)
-        using FoundBitRange = regi::mputils::find_type_if<is_not_void, FoundBitRanges>;
+        using FoundBitRange = tmcpp::find_type_if<is_not_void, FoundBitRanges>;
 
         if constexpr (std::is_void_v<FoundBitRange>) {
             return;
@@ -90,10 +90,10 @@ struct register_block
     get_register_by_bit_range_id()
     {
         using found_type
-            = mputils::find_type_if<mputils::bind_front<P, Id>::template fn,
+            = tmcpp::find_type_if<tmcpp::bind_front<P, Id>::template fn,
                                     std::tuple<RegisterDescriptions...>>;
 
-        // auto found = mputils::typelist<
+        // auto found = tmcpp::typelist<
         //     RegisterDescriptions...>::template get_by_id<Id>();
         // using found_type = decltype(found);
         static constexpr auto n_found = std::tuple_size_v<found_type>;

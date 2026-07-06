@@ -4,7 +4,8 @@
 
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
-#include "regi/mputils.hpp"
+
+#include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
@@ -99,8 +100,8 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
         // remove duplicates below
         // NOTE: the return type is a tuple where each element is a Register
         using register_types
-            = mputils::transform<get_register_type, typename ReadRequest::ids>;
-        // TODO: perhaps we should change the mputils::make_unique_tuple() fn
+            = tmcpp::transform<get_register_type, typename ReadRequest::ids>;
+        // TODO: perhaps we should change the tmcpp::make_unique_tuple() fn
         // to be a type alias, so we can pass it a type and return a type
         // without having to use decltype() here...
         // TODO: also the fn name might be changed to remove_duplicate_types
@@ -109,7 +110,7 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
         // think we should make them unique based on their internal id, which
         // would require make_unique_tuple_if<>
         using unique_register_types
-            = mputils::make_unique_typelist<register_types>;
+            = tmcpp::make_unique_typelist<register_types>;
         return unique_register_types{};
 #if 0
         using ids_tuple = typename ReadRequest::ids;

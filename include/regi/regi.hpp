@@ -12,7 +12,6 @@
 #include "regi/bit_range.hpp"
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
-#include "regi/mputils.hpp"
 #include "regi/read.hpp"
 #include "regi/read_request.hpp"
 #include "regi/register.hpp"
@@ -20,7 +19,6 @@
 #include "regi/register_proxy.hpp"
 #include "regi/write.hpp"
 #include "regi/write_request.hpp"
-#include "regi/constexpr_string.hpp"
 
 // TODO: add funcionality to specify access policy of bit fields, ie readonly,
 // writeonly, etc. currently, everything is read-write

@@ -1,15 +1,15 @@
 #pragma once
 
 #include "regi/concepts.hpp"
-#include "regi/constexpr_string.hpp"
-#include "regi/mputils.hpp"
+
+#include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
 
 // TODO: we should probably check at compile time if the list of given ids is
 // unique
-template <typename RegisterBlock, ConstexprString... BitRangeLabels>
+template <typename RegisterBlock, tmcpp::ConstexprString... BitRangeLabels>
 struct read_request
 {
 #if 0

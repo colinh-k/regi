@@ -5,8 +5,8 @@
 #include <limits>
 
 #include "regi/concepts.hpp"
-#include "regi/mputils.hpp"
-#include "regi/constexpr_string.hpp"
+
+#include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
@@ -69,7 +69,7 @@ make_contiguous_bit_mask() -> StorageType
 // register_description type gets used, which is a bit strange. i would prefere
 // if it occurred when the bit_range type alias gets declared, but that might
 // not be possible
-template <ConstexprString Label,
+template <tmcpp::ConstexprString Label,
           std::unsigned_integral StorageType,
           std::size_t MSB,
           std::size_t LSB,
