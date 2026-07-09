@@ -25,7 +25,7 @@ struct NullBus
 
 TEST(register_block, find_bit_range_by_label)
 {
-    using namespace tmcpp::literals;
+    using namespace regi::literals;
 
     using A = regi::bit_range<"A"_L, std::uint8_t, 7, 6>;
     using B = regi::bit_range<"B"_L, std::uint8_t, 5, 1>;
@@ -40,5 +40,5 @@ TEST(register_block, find_bit_range_by_label)
 
     // "C" does not exist in these containers
     using RB_C = RB::find_bit_range_by_label<"C"_L>;
-    static_assert(std::is_same_v<RB_C, void>);
+    static_assert(std::is_same_v<RB_C, tmcpp::not_found>);
 }

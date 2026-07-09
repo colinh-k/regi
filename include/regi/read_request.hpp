@@ -9,7 +9,7 @@ namespace regi
 
 // TODO: we should probably check at compile time if the list of given ids is
 // unique
-template <typename RegisterBlock, tmcpp::ConstexprString... BitRangeLabels>
+template <typename RegisterBlock, tmcpp::consteval_string... BitRangeLabels>
 struct read_request
 {
 #if 0

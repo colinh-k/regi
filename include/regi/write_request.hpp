@@ -2,6 +2,8 @@
 
 #include "tmcpp/tmcpp.hpp"
 
+#if 0
+
 namespace regi
 {
 
@@ -72,3 +74,5 @@ struct write_request
 };
 
 };  // namespace regi
+
+#endif

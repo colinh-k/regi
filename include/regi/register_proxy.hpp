@@ -7,6 +7,8 @@
 
 #include "tmcpp/tmcpp.hpp"
 
+#if 0
+
 namespace regi
 {
 
@@ -152,3 +154,4 @@ template <typename RegisterBlock, typename ReadRequest> struct register_proxy
 };
 
 };  // namespace regi
+#endif

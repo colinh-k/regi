@@ -3,6 +3,8 @@
 #include "regi/concepts.hpp"
 #include <type_traits>
 
+#include "tmcpp/algorithm.hpp"
+#include "tmcpp/consteval_string.hpp"
 #include "tmcpp/tmcpp.hpp"
 
 namespace regi
@@ -18,7 +20,7 @@ template <typename Bus, typename... RegisterDescriptions>
 struct register_block
 {
     using bus_type = Bus;
-    using registers = tmcpp::typelist<RegisterDescriptions...>;
+    using registers = tmcpp::list<RegisterDescriptions...>;
 
     // returns a  bit range type belonging to the
     // given register that has a label equal to the given
@@ -61,10 +63,32 @@ struct register_block
     template <typename T>
     using is_not_void = std::bool_constant<not std::is_void_v<T>>;
 
-    // returns the bit range type that has the given label, or void if not
-    // found in this block
-    template <tmcpp::ConstexprString BitRangeLabel>
+    template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
+    {
+        template <typename Register>
+        using invoke = std::bool_constant<not std::is_same_v<
+            typename Register::template find_bit_range_by_label<BitRangeLabel>,
+            tmcpp::not_found>>;
+    };
+
+    // returns the bit range type that has the given label, or tmcpp::not_found
+    // if not found in this block
+    template <tmcpp::consteval_string BitRangeLabel>
     using find_bit_range_by_label = decltype([](){
+        // first find the registers which contain the given label (might be multiple, which is a user error)
+        using found_registers = tmcpp::filter<has_label_equal_to<BitRangeLabel>, registers>;
+
+        if constexpr (found_registers::size > 1) {
+            throw "multiple bit ranges have the same label in this block; bit range labels must be unique within blocks";
+        } else if constexpr (found_registers::size == 1) {
+            // use the found register type to lookup the bit range
+            using found_register = found_registers::template at<0>;
+            return typename found_register::template find_bit_range_by_label<BitRangeLabel>{};
+        } else {
+            return tmcpp::not_found{};
+        }
+
+#if 0
         using WrappedBitRangeLabel = std::integral_constant<decltype(BitRangeLabel), BitRangeLabel>;
         using FindBitRangeLabel = tmcpp::bind_front<to_bit_range_for_register, WrappedBitRangeLabel>;
         // a tuple of tuples, where each tuple is a list of bit ranges within the correspoding register matching the requested label. presumably, only one of these lists will have nonzer length, in particular, there will be a single list with 1 element, if found
@@ -79,6 +103,7 @@ struct register_block
         } else {
             return FoundBitRange{};
         }
+#endif
 
     }());
 

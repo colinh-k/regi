@@ -26,7 +26,7 @@ namespace regi
 // TODO: allow the Address parameter to be a callable, which can compute the
 // address at runtime. idk if this is possible, but it would make the interface
 // more generic. for now, i dont need that kind of functionality. if we
-template <tmcpp::ConstexprString Label,
+template <tmcpp::consteval_string Label,
           std::unsigned_integral StorageType,
           std::unsigned_integral auto Address,
           typename... BitRanges>
@@ -41,7 +41,7 @@ struct register_description
     using address_type = decltype(Address);
     static constexpr auto address = Address;
 
-    using bit_ranges = tmcpp::typelist<BitRanges...>;
+    using bit_ranges = tmcpp::list<BitRanges...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
@@ -66,28 +66,33 @@ struct register_description
     template <typename Typelist>
     using TypesAreUniqueByLabel = std::bool_constant<
         Typelist::size
-        == tmcpp::make_unique_typelist_if<LabelComparator,
-                                                  Typelist>::size>;
+        == tmcpp::make_unique_typelist_if<LabelComparator, Typelist>::size>;
 
     static_assert(TypesAreUniqueByLabel<bit_ranges>::value);
 
     //
 
-    template <typename WrappedBitRangeLabel, typename BitRangeT>
-    using HasLabelEqualTo
-        = std::bool_constant<BitRangeT::label == WrappedBitRangeLabel::value>;
-    // template <tmcpp::ConstexprString BitRangeLabel> struct HasLabelEqualTo
-    // {
-    //     template <typename BitRangeT>
-    //     using fn = std::bool_constant<BitRangeT::label == BitRangeLabel>;
-    // };
+    // template <typename WrappedBitRangeLabel, typename BitRangeT>
+    // using HasLabelEqualTo
+    //     = std::bool_constant<BitRangeT::label ==
+    //     WrappedBitRangeLabel::value>;
+    template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
+    {
+        template <typename BitRange>
+        using invoke = std::bool_constant<BitRange::label == BitRangeLabel>;
+    };
 
     // yields either the bit range type belonging to this register with label
-    // equal to the target label, or void if no such bit range exists
-    template <tmcpp::ConstexprString BitRangeLabel>
+    // equal to the target label, or tmcpp::not_found if no such bit range
+    // exists
+    template <tmcpp::consteval_string BitRangeLabel>
     using find_bit_range_by_label = decltype(
         []()
         {
+            using found = tmcpp::find_type_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
+            return found{};
+
+#if 0
             // // since this register is also a bit range, we must check if this label matches the requested label
             // if constexpr (BitRangeLabel == Label)
             // {
@@ -113,11 +118,12 @@ struct register_description
                     return FoundT{};
                 }
             // }
+#endif
         }()
     );
 
 #if 0
-    template <tmcpp::ConstexprString BitRangeLabel>
+    template <tmcpp::consteval_string BitRangeLabel>
     static consteval auto
     contains_bit_range()
     {

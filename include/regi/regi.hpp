@@ -20,6 +20,9 @@
 #include "regi/write.hpp"
 #include "regi/write_request.hpp"
 
+#include "tmcpp/consteval_string.hpp"
+#include "tmcpp/tmcpp.hpp"
+
 // TODO: add funcionality to specify access policy of bit fields, ie readonly,
 // writeonly, etc. currently, everything is read-write
 // TODO: we could also model more complex access behavior, like write to clear
@@ -37,25 +40,21 @@
 namespace regi
 {
 
-// error code type returned by the bus when it cannot complete the io operation
-// TODO: add more generic error cases
-// TODO: is there a way to let the user specify the bus error type (in the bus
-// concept below) ? (maybe a template parameter). if so, it would allow the
-// user to create their own types for their application, without having to rely
-// on this type
-enum class bus_error : std::uint8_t
+// TODO: decide a better place to put this definition. i dont rlly want to put
+// it in its own literals.hpp since this is the only udl we envision
+// defining...
+namespace literals
 {
-    error,
-    timeout,
-};
 
-template <auto RegisterId, auto BitRangeId> struct register_identifier
+// essentially just an alias for ""_cs but ""_L for 'Label', the indented
+// use-case in this library
+template <tmcpp::consteval_string Str>
+consteval auto
+operator""_L()
 {
-    // TODO: this id field can be renamed after we refactor the group_by_id()
-    // fn to accept a comparator to work with types without an explicit 'id'
-    // field
-    static constexpr std::size_t id = RegisterId;
-    static constexpr std::size_t bit_range_id = BitRangeId;
-};
+    return tmcpp::literals::operator""_cs < Str>();
+}
+
+};  // namespace literals
 
 };  // namespace regi
