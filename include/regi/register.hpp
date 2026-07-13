@@ -89,7 +89,7 @@ struct register_description
     using find_bit_range_by_label = decltype(
         []()
         {
-            using found = tmcpp::find_type_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
+            using found = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
             return found{};
 
 #if 0

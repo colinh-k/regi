@@ -2,8 +2,32 @@
 
 #include "regi/read_request.hpp"
 
+#include "regi/register_block_proxy.hpp"
+
+#include "tmcpp/consteval_string.hpp"
+#include "tmcpp/tmcpp.hpp"
+
 namespace regi
 {
+
+// yields the register
+template <typename RegisterBlock> struct label_to_register
+{
+    // NOTE: we need to use the typename version of labels (aka
+    // std::integral_constant<>) since invokable metafunctions require type
+    // template params (ie NOT nttp)
+    // TODO: currently, we rely on the find_register_by_label<> fn to abort if
+    // the label is not found, since we dont check that here
+    template <typename WrappedBitRangeLabel>
+    using invoke = typename RegisterBlock::template find_register_by_label<
+        WrappedBitRangeLabel::value>;
+};
+
+struct register_to_storage_type
+{
+    template <typename Register>
+    using invoke = typename Register::storage_type;
+};
 
 // returns the bits of BitRange from the given register, using the given bus
 // interface
@@ -16,15 +40,66 @@ namespace regi
 // same order as provided in the template parameter pack. it would be better to
 // return an object that can perform lookups by name or by id/tag (this would
 // require bit ranges to have an id/tag)
-template <typename RegisterDescription, typename Bus, typename... IdPairs>
+template <typename RegisterBlock, tmcpp::consteval_string Label>
 auto
-read(read_request<IdPairs...>)
+read(read_request<RegisterBlock, Label>)
 // -> std::expected<
 //     typename BitRanges::register_description_type::storage_type,
 //     bus_error>
 {
-    static_assert(sizeof...(IdPairs) > 0,
-                  "at least 1 id pair is required to perform a read");
+#if 0
+    static_assert(sizeof...(Label) > 0,
+                  "at least 1 label is required to perform a read");
+#endif
+
+    // NOTE: for now, we issue a read on the bus for each bit range, which is
+    // inefficient but yields correct behavior for now
+    // TODO: figure out a way to coalesce multiple requests from the same
+    // register but different ranges; ie a user could ask for "A"_L, "B"_L both
+    // from register "R"_L, and we should issue a single read on the bus for
+    // that register
+
+    using request_type = read_request<RegisterBlock, Label>;
+    using block_type = RegisterBlock;
+    using bus_type = typename block_type::bus_type;
+
+    // NOTE: for now, we only allow the user to read from a single bit range
+    // (ie we are given 1 label). this is meant to make it easier to figure out
+    // how to handle multi-label reading
+    using register_t =
+        typename block_type::template find_register_by_label<Label>;
+    using bit_range_t =
+        typename block_type::template find_bit_range_by_label<Label>;
+    return bus_type::template read<bit_range_t::mask>(register_t::address)
+        .transform(
+            [](const auto register_value)
+            {
+                // hewow
+                return register_block_proxy<request_type>{ register_value };
+            });
+
+    // code from attempts to implement multi-label reading
+#if 0
+    using request = read_request<RegisterBlock, Labels...>;
+
+    // get a list<> of register types within the block, one for each of the
+    // given labels
+    // TODO: is it possible to perform a single tmcpp::transform<> on a metafn
+    // that takes a label and yields the storage type for its container
+    // register ? might be cleaner
+    using labels_as_types
+        = tmcpp::list<std::integral_constant<decltype(Labels), Labels>...>;
+    using registers
+        = tmcpp::transform<label_to_register<block_type>, labels_as_types>;
+    using storage_types
+        = tmcpp::transform<register_to_storage_type, registers>;
+    // convert to std::tuple<> since we need concrete storage to save values
+    auto concrete_storage_types = tmcpp::rename<storage_types, std::tuple>{};
+
+    auto proxy = register_block_proxy<request>{};
+
+    return bus_type{};
+#endif
 
 #if 0
     // TODO: omg this looks so hacky..

@@ -4,6 +4,7 @@
 
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
+#include "regi/identifier.hpp"
 #include "regi/read_request.hpp"
 
 #include "tmcpp/tmcpp.hpp"
@@ -15,6 +16,59 @@ template <typename ReadRequest> struct register_block_proxy
 {
     // template <typename RegisterT>
     // using make_register_type_value_pair = ;
+
+    using block_type = typename ReadRequest::block_type;
+
+    // we maintain a tuple<> of register values with their corresponding
+    // storage types. then, upon accessing a particular bit range by label, we
+    // return a bit_range_proxy referecning the element of the tuple<>
+    // TODO: this syntax is a lil weird; see if we can write it more cleanly.
+    // the issue is that the read request organizes the storage types as a
+    // tmcpp::list<> but we want to use it as a tuple<> here, so hence the
+    // rename<>, which is kinda ugly
+    tmcpp::rename<typename ReadRequest::register_storage_types, std::tuple>
+        register_values;
+
+    // returns a bit range proxy referencing the register value stored in this
+    // proxy for the given bit range label
+    //
+    // TODO: for consistency, we MUST assert that the lookup label is found
+    // within the read request. this might be taken care of by querying the
+    // registers type alias from the request type itself instead of querying
+    // the full block, but im not sure; think about it hard then decide if this
+    // accomplishes what we want
+    template <tmcpp::consteval_string Label>
+    auto
+    operator[](identifier<Label>)
+    {
+        // TODO: it feels a lil weird to reach into the register_block
+        // implementation to access register_has_label_equal_to<>, but the
+        // alternative is to re-define the same metafunction in this scope,
+        // which is redundant. decide if this is fine. im thinking its weird
+        // but overall ok
+        using index = tmcpp::find_index_if<
+            typename block_type::template register_has_label_equal_to<Label>,
+            typename ReadRequest::registers>;
+
+        if constexpr (std::is_same_v<index, tmcpp::not_found>)
+        {
+            static_assert(false, "the requested label was not found within "
+                                 "this register block");
+        }
+        else
+        {
+            using register_type =
+                typename ReadRequest::registers::template at<index::value>;
+            using bit_range_type =
+                typename register_type::template find_bit_range_by_label<
+                    Label>;
+
+            auto &value = std::get<index::value>(register_values);
+
+            return bit_range_proxy<
+                bit_range_type, typename register_type::storage_type>{ value };
+        }
+    }
 };
 
 };  // namespace regi

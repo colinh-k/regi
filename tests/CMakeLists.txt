@@ -17,6 +17,7 @@ target_sources(all-tests
         regi.cpp
         register_block.cpp
         register.cpp
+        read.cpp
 )
 target_link_libraries(all-tests
     PRIVATE

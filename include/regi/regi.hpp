@@ -9,6 +9,7 @@
 
 #include <tuple>
 
+#include "regi/identifier.hpp"
 #include "regi/bit_range.hpp"
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
@@ -37,24 +38,3 @@
 // TODO: look into using declval() and std::apply() in meta functions
 
 // hardware register abstractions
-namespace regi
-{
-
-// TODO: decide a better place to put this definition. i dont rlly want to put
-// it in its own literals.hpp since this is the only udl we envision
-// defining...
-namespace literals
-{
-
-// essentially just an alias for ""_cs but ""_L for 'Label', the indented
-// use-case in this library
-template <tmcpp::consteval_string Str>
-consteval auto
-operator""_L()
-{
-    return tmcpp::literals::operator""_cs < Str>();
-}
-
-};  // namespace literals
-
-};  // namespace regi

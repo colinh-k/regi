@@ -5,7 +5,7 @@ FetchContent_Declare(tmcpp
     GIT_REPOSITORY
         https://github.com/colinh-k/tmcpp
     GIT_TAG
-        80648f146435ab17c947e25472335629ab366ae2
+        160889f37192c5ce4657411348e670fb7db3d96b
     GIT_SHALLOW
         true
     EXCLUDE_FROM_ALL
@@ -32,6 +32,7 @@ target_sources(regi.regi
             regi/register.hpp
             regi/write.hpp
             regi/write_request.hpp
+            regi/identifier.hpp
         BASE_DIRS
 )
 target_link_libraries(regi.regi

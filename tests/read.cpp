@@ -1,0 +1,55 @@
+#include <cstdint>
+#include <gtest/gtest.h>
+
+#include <array>
+
+#include "regi/regi.hpp"
+
+struct simple_bus
+{
+    using error_type = int;
+
+    inline static std::array<std::uint8_t, 10> data;
+
+    template <std::uint8_t Mask>
+    static auto
+    read(std::size_t address) -> std::expected<std::uint8_t, error_type>
+    {
+        return data.at(address);
+    }
+
+    template <auto...>
+    static auto
+    write(std::size_t address, std::uint8_t value)
+        -> std::expected<void, error_type>
+    {
+        return {};
+    }
+};
+
+// TODO: just remember to eventually add a check in register_block<> that
+// asserts each register is unique by label, since duplicate labels is
+// ambiguous
+TEST(read, simple)
+{
+    using namespace regi::literals;
+
+    // fill with some arbitrary data
+    constexpr auto address = 5u;
+    simple_bus::data.at(address) = 0b0010'1000;
+
+    using X = regi::bit_range<"X", std::uint8_t, 5, 3>;
+    using Y = regi::bit_range<"Y", std::uint8_t, 2, 1>;
+
+    using R = regi::register_description<"R", std::uint8_t, address, X, Y>;
+    using B = regi::register_block<simple_bus, R>;
+
+    using Q = regi::read_request<B, "X">;
+    [[maybe_unused]] auto actual = regi::read(Q{});
+
+    ASSERT_TRUE(actual.has_value());
+
+    auto &actual_proxy = actual.value();
+
+    ASSERT_EQ(actual_proxy["X"_i], 0b101);
+}

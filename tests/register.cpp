@@ -32,19 +32,18 @@ TEST(register_t, find_bit_range_by_label)
 {
     // check that we can extract bit range types from registers, and that
     // lookup fails for bit ranges that do not exist in those containers
-    using namespace regi::literals;
 
-    using A = regi::bit_range<"A"_L, std::uint8_t, 7, 6>;
-    using B = regi::bit_range<"B"_L, std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R"_L, std::uint8_t, 9u, A, B>;
+    using A = regi::bit_range<"A", std::uint8_t, 7, 6>;
+    using B = regi::bit_range<"B", std::uint8_t, 5, 1>;
+    using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
 
-    using R_A = R::find_bit_range_by_label<"A"_L>;
+    using R_A = R::find_bit_range_by_label<"A">;
     static_assert(std::is_same_v<R_A, A>);
 
-    using R_B = R::find_bit_range_by_label<"B"_L>;
+    using R_B = R::find_bit_range_by_label<"B">;
     static_assert(std::is_same_v<R_B, B>);
 
     // "C" does not exist
-    using R_C = R::find_bit_range_by_label<"C"_L>;
+    using R_C = R::find_bit_range_by_label<"C">;
     static_assert(std::is_same_v<R_C, tmcpp::not_found>);
 }
