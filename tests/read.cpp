@@ -56,3 +56,26 @@ TEST(read, read_two_separate_bit_ragnes)
     ASSERT_EQ(actual_proxy["X"_i], 0b111);
     ASSERT_EQ(actual_proxy["Y"_i], 0b001);
 }
+
+#if 0
+TEST(read, read_a_register_by_label)
+{
+    using namespace regi::literals;
+
+    // fill with some arbitrary data
+    constexpr auto address = 5u;
+    simple_bus::data.at(address) = 0b1010'1010;
+
+    using R = regi::register_description<"R", std::uint8_t, address>;
+    using B = regi::register_block<simple_bus, R>;
+
+    using Q = regi::read_request<B, "R">;
+    auto actual = regi::read(Q{});
+
+    ASSERT_TRUE(actual.has_value());
+
+    auto &actual_proxy = actual.value();
+
+    ASSERT_EQ(actual_proxy["X"_i], 0b1010'1010);
+}
+#endif

@@ -14,9 +14,6 @@ namespace regi
 
 template <typename ReadRequest> struct register_block_proxy
 {
-    // template <typename RegisterT>
-    // using make_register_type_value_pair = ;
-
     using block_type = typename ReadRequest::block_type;
 
     // we maintain a tuple<> of register values with their corresponding
@@ -26,8 +23,7 @@ template <typename ReadRequest> struct register_block_proxy
     // the issue is that the read request organizes the storage types as a
     // tmcpp::list<> but we want to use it as a tuple<> here, so hence the
     // rename<>, which is kinda ugly
-    tmcpp::rename<typename ReadRequest::register_storage_types, std::tuple>
-        register_values;
+    ReadRequest::register_storage_types_tuple register_values;
 
     // returns a bit range proxy referencing the register value stored in this
     // proxy for the given bit range label
@@ -40,7 +36,9 @@ template <typename ReadRequest> struct register_block_proxy
     //
     // TODO: we can probably achieve the same behaviour witout
     // regi::identifier<>, at least as long as we require unique labels for all
-    // bit ranges and registers in the block
+    // bit ranges and registers in the block; maybe use <std::size_t N> as the
+    // template param, then template the operator on
+    // (tmcpp::consteval_string<N> Label) ?
     template <tmcpp::consteval_string Label>
     auto
     operator[](identifier<Label>)

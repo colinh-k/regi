@@ -1,32 +1,14 @@
+#include "regi/register.hpp"
+#include "regi/bit_range.hpp"
 #include "regi/regi.hpp"
 
+#include <cstdint>
 #include <gtest/gtest.h>
 
 // TODO: make tests which check that registers can be given labels, and that we
 // can successfully lookup the register type given its label by querying itself
 // eg: tersely:
 // register_t<"R", ...>::lookup_by_bit_range_label<"R"> == register_t<"R", ...>
-
-// does nothing but implement the read/write interface for uint8_t
-// registers
-struct NullBus
-{
-    using error_type = int;
-
-    template <auto...>
-    static auto
-    read(auto...) -> std::expected<std::uint8_t, error_type>
-    {
-        return {};
-    }
-
-    template <auto...>
-    static auto
-    write(auto...) -> std::expected<void, error_type>
-    {
-        return {};
-    }
-};
 
 TEST(register_t, find_bit_range_by_label)
 {
@@ -47,3 +29,19 @@ TEST(register_t, find_bit_range_by_label)
     using R_C = R::find_bit_range_by_label<"C">;
     static_assert(std::is_same_v<R_C, tmcpp::not_found>);
 }
+
+TEST(register_t, allow_zero_sub_ranges)
+{
+    using R = regi::register_description<"R", std::uint16_t, 0x67u>;
+    // arbitrarily use the type so all its static_asserts() are evaluated
+    static_assert(R::address == 0x67u);
+}
+
+// TEST(register_t, require_unique_labels_within_register)
+// {
+//     using X = regi::bit_range<"X", std::uint16_t, 13, 9>;
+//     using Y = regi::bit_range<"Y", std::uint16_t, 7, 0>;
+//
+//     using R = regi::register_description<"R", std::uint16_t, 0x34u, X, Y>;
+//     static_assert(R::address == 0x34u);
+// }

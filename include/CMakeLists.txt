@@ -1,11 +1,11 @@
 # external dependencies
-# NOTE: cmake docs say projects should have one FetContent_MakeAvailable() call if possible. try to see if this is possible in this project (we also use fetchcontent for googletest in a separate file)
+# NOTE: cmake docs say projects should have one FethContent_MakeAvailable() call if possible. try to see if this is possible in this project (we also use fetchcontent for googletest in a separate file)
 include(FetchContent)
 FetchContent_Declare(tmcpp
     GIT_REPOSITORY
         https://github.com/colinh-k/tmcpp
     GIT_TAG
-        160889f37192c5ce4657411348e670fb7db3d96b
+        0e7a8da150a64d632e6cec414e655f3e1fd393b8
     GIT_SHALLOW
         true
     EXCLUDE_FROM_ALL

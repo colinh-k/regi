@@ -41,7 +41,9 @@ struct register_description
     using address_type = decltype(Address);
     static constexpr auto address = Address;
 
-    using bit_ranges = tmcpp::list<BitRanges...>;
+    // include this register in the list of bit ranges governed by this
+    // register
+    using bit_ranges = tmcpp::list<register_description, BitRanges...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
@@ -56,26 +58,21 @@ struct register_description
     // static_assert(tmcpp::typelist<BitRanges...>::contains_unique_ids(),
     // "the bit ranges in this register must all have unique ids");
 
-    // with the updated mputils, it takes a lil more effort to check all bit
-    // ranges are unique by label
-    template <typename A, typename B>
-    using LabelComparator = std::bool_constant<A::label == B::label>;
-
+    // this looks hacky but all it does is make sure the labels are unique for
+    // all bit ranges in this register
+    struct label_comparator
+    {
+        template <typename A, typename B>
+        using invoke = std::bool_constant<A::label == B::label>;
+    };
     // TODO: i kind of want to rename 'Typelist' to just 'List'. it is clear
     // List is a list of types since it is a typename template parameter
     template <typename Typelist>
-    using TypesAreUniqueByLabel = std::bool_constant<
+    using types_are_unique_by_label = std::bool_constant<
         Typelist::size
-        == tmcpp::make_unique_typelist_if<LabelComparator, Typelist>::size>;
+        == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
+    static_assert(types_are_unique_by_label<bit_ranges>::value);
 
-    static_assert(TypesAreUniqueByLabel<bit_ranges>::value);
-
-    //
-
-    // template <typename WrappedBitRangeLabel, typename BitRangeT>
-    // using HasLabelEqualTo
-    //     = std::bool_constant<BitRangeT::label ==
-    //     WrappedBitRangeLabel::value>;
     template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
     {
         template <typename BitRange>
@@ -86,82 +83,8 @@ struct register_description
     // equal to the target label, or tmcpp::not_found if no such bit range
     // exists
     template <tmcpp::consteval_string BitRangeLabel>
-    using find_bit_range_by_label = decltype(
-        []()
-        {
-            using found = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
-            return found{};
-
-#if 0
-            // // since this register is also a bit range, we must check if this label matches the requested label
-            // if constexpr (BitRangeLabel == Label)
-            // {
-            //     return std::declval<register_description>();
-            //     // return register_description{};
-            // }
-            // else
-            // {
-                // otherwise, search our sub ranges for any matches
-                using WrappedBitRangeLabel = std::integral_constant<decltype(BitRangeLabel), BitRangeLabel>;
-                using HasLabelEqualToTarget
-                    = tmcpp::bind_front<HasLabelEqualTo, WrappedBitRangeLabel>;
-                // using FoundT
-                //     = tmcpp::find_type_if_q<HasLabelEqualTo<BitRangeLabel>, bit_ranges>;
-                using FoundT
-                    = tmcpp::find_type_if<HasLabelEqualToTarget::template fn, bit_ranges>;
-
-                if constexpr (std::is_same_v<FoundT, void>) {
-                    return;
-                }
-                else
-                {
-                    return FoundT{};
-                }
-            // }
-#endif
-        }()
-    );
-
-#if 0
-    template <tmcpp::consteval_string BitRangeLabel>
-    static consteval auto
-    contains_bit_range()
-    {
-        // the requested bit range id might belong to this register (since
-        // registers are also bit ranges)
-        if constexpr (BitRangeLabel == Label)
-        {
-            return true;
-        }
-        else
-        {
-            // search fn potentially returns multiple bit ranges with the same
-            // id, so the test reduces to checking this list is singular
-            auto found = tmcpp::typelist<BitRanges...>::template get_by_id<
-                BitRangeId>();
-            using found_type = decltype(found);
-            return std::tuple_size_v<found_type> == 1;
-        }
-    }
-
-    template <concepts::IsIdentifier BitRangeId>
-    static consteval auto
-    get_bit_range_by_id()
-    {
-        auto found = tmcpp::typelist<BitRanges...>::template get_by_id<
-            BitRangeId>();
-        using found_type = decltype(found);
-        static constexpr auto n_found = std::tuple_size_v<found_type>;
-
-        static_assert(
-            n_found == 1,
-            "the requested bit range does not belong to this register, or the "
-            "bit ranges in this register do not have unique ids");
-
-        using bit_range_type = std::tuple_element_t<0, found_type>;
-        return bit_range_type{};
-    }
-#endif
+    using find_bit_range_by_label
+        = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
 };
 
 };  // namespace regi

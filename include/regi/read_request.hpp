@@ -12,7 +12,6 @@ namespace regi
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 struct read_request
 {
-
     // helpers
     // yields the register
     template <typename Block> struct label_to_register
@@ -34,9 +33,6 @@ struct read_request
     };
 
     using block_type = RegisterBlock;
-    // using labels = tmcpp::list<(
-    //     std::integral_constant<decltype(BitRangeLabels),
-    //     BitRangeLabels>)...>;
 
     using labels_as_types
         = tmcpp::list<std::integral_constant<decltype(Labels), Labels>...>;
@@ -48,6 +44,9 @@ struct read_request
     // require refactoring this code
     using register_storage_types
         = tmcpp::transform<register_to_storage_type, registers>;
+
+    using register_storage_types_tuple
+        = tmcpp::rename<register_storage_types, std::tuple>;
 
 #if 0
     using labels = std::tuple<BitRangeLabels...>;
