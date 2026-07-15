@@ -37,6 +37,10 @@ template <typename ReadRequest> struct register_block_proxy
     // registers type alias from the request type itself instead of querying
     // the full block, but im not sure; think about it hard then decide if this
     // accomplishes what we want
+    //
+    // TODO: we can probably achieve the same behaviour witout
+    // regi::identifier<>, at least as long as we require unique labels for all
+    // bit ranges and registers in the block
     template <tmcpp::consteval_string Label>
     auto
     operator[](identifier<Label>)
