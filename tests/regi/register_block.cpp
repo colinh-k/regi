@@ -4,7 +4,7 @@
 
 // does nothing but implement the read/write interface for uint8_t
 // registers
-struct NullBus
+struct simple_bus
 {
     using error_type = int;
 
@@ -28,7 +28,7 @@ TEST(register_block, find_bit_range_by_label)
     using A = regi::bit_range<"A", std::uint8_t, 7, 6>;
     using B = regi::bit_range<"B", std::uint8_t, 5, 1>;
     using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
-    using RB = regi::register_block<NullBus, R>;
+    using RB = regi::register_block<simple_bus, R>;
 
     using RB_A = RB::find_bit_range_by_label<"A">;
     static_assert(std::is_same_v<RB_A, A>);

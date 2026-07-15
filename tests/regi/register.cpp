@@ -40,8 +40,8 @@ TEST(register_t, allow_zero_sub_ranges)
 // TEST(register_t, require_unique_labels_within_register)
 // {
 //     using X = regi::bit_range<"X", std::uint16_t, 13, 9>;
-//     using Y = regi::bit_range<"Y", std::uint16_t, 7, 0>;
+//     using XX = regi::bit_range<"X", std::uint16_t, 7, 0>;
 //
-//     using R = regi::register_description<"R", std::uint16_t, 0x34u, X, Y>;
-//     static_assert(R::address == 0x34u);
+//     using R = regi::register_description<"R", std::uint16_t, 0x34u, X, XX>;
+//     static_assert(requires { R{}; });
 // }

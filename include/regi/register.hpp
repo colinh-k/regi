@@ -71,7 +71,9 @@ struct register_description
     using types_are_unique_by_label = std::bool_constant<
         Typelist::size
         == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
-    static_assert(types_are_unique_by_label<bit_ranges>::value);
+    static_assert(
+        types_are_unique_by_label<bit_ranges>::value,
+        "all bit ranges within this register must have unique labels");
 
     template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
     {
