@@ -15,6 +15,7 @@ target_sources(all-tests
         register.cpp
         read.cpp
         bit_range.cpp
+        bit_range_proxy.cpp
 )
 target_link_libraries(all-tests
     PRIVATE

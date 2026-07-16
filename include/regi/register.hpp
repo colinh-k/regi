@@ -25,17 +25,19 @@ namespace regi
 // annoying for a user. consider if we actually need this requirement
 // TODO: allow the Address parameter to be a callable, which can compute the
 // address at runtime. idk if this is possible, but it would make the interface
-// more generic. for now, i dont need that kind of functionality. if we
+// more generic. for now, i dont need that kind of functionality.
+//
+// TODO: add functionality to describe how bits are written, ie read only,
+// write only, etc
 template <tmcpp::consteval_string Label,
-          std::unsigned_integral StorageType,
+          concepts::register_storage StorageType,
           std::unsigned_integral auto Address,
           typename... BitRanges>
 struct register_description
     : bit_range<Label,
                 StorageType,
                 std::numeric_limits<StorageType>::digits - 1,
-                0,
-                BitRanges...>
+                0>
 {
     using storage_type = StorageType;
     using address_type = decltype(Address);

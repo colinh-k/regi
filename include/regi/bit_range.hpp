@@ -6,6 +6,8 @@
 
 #include "regi/concepts.hpp"
 
+#include "tmcpp/concepts.hpp"
+#include "tmcpp/consteval_string.hpp"
 #include "tmcpp/tmcpp.hpp"
 
 namespace regi
@@ -77,17 +79,12 @@ make_contiguous_bit_mask() -> StorageType
 template <tmcpp::consteval_string Label,
           std::unsigned_integral StorageType,
           std::size_t MSB,
-          std::size_t LSB,
-          typename... SubBitRanges>
+          std::size_t LSB>
 struct bit_range
 {
     static constexpr auto label = Label;
 
-    // using register_description_type = RegisterDescription;
     using storage_type = StorageType;
-    // TODO: assert that the sub ranges all fit within this range. make sure
-    // that all the sub range's storage types also fit within this storage type
-    using sub_bit_ranges = std::tuple<SubBitRanges...>;
 
     // NOTE: StorageType must be at least big enough to fit the range
     // [MSB,LSB]
@@ -96,13 +93,13 @@ struct bit_range
     // enum, so templating the mask allows it to be the same type as the
     // register, which is useful since the mask and register value will be
     // operated on bitwise
-    template <typename RegisterStorageType>
+    template <concepts::register_storage RegisterStorageType>
     static constexpr auto mask
         = make_contiguous_bit_mask<RegisterStorageType, MSB, LSB>();
 
     // read the bits of this range from the given value. bits of this range
     // are shifted to align with the LSB of the storage type
-    template <typename RegisterStorageType>
+    template <concepts::register_storage RegisterStorageType>
     [[nodiscard]] static constexpr auto
     get(RegisterStorageType value)
     {
@@ -120,8 +117,9 @@ struct bit_range
     // TODO: perhsps instead of taking a reference to the target, we should
     // take a copy, and return a new instance with the bits written into the
     // target. this would require users to assign the return value back to
-    // their target variable
-    template <typename RegisterStorageType>
+    // their target variable. measure performance and find out which method is
+    // better !!
+    template <concepts::register_storage RegisterStorageType>
     static constexpr auto
     set(RegisterStorageType &target, StorageType value)
     {

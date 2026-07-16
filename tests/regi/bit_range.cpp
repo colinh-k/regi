@@ -1,5 +1,6 @@
 #include "regi/regi.hpp"
 
+#include <cstdint>
 #include <gtest/gtest.h>
 
 // TODO: make tests for every type of unsigned integral available just to be
@@ -55,6 +56,19 @@ TEST(bit_range, bit_range_mask)
     static_assert(C::mask<std::uint32_t> == 0b1111'1111'1111'1110);
 }
 
+TEST(register_description,
+     bit_range_mask_is_relative_to_container_storage_type)
+{
+    // the range [MSB,LSB] is relative to the register's storage type, which is
+    // decided later when computing the mask
+    using A = regi::bit_range<"A", std::uint8_t, 29, 19>;
+    using B = regi::bit_range<"B", std::uint8_t, 13, 6>;
+    using register_storage_type = std::uint32_t;
+
+    static_assert(A::mask<register_storage_type> == 0x3FF80000);
+    static_assert(B::mask<register_storage_type> == 0x3FC0);
+}
+
 TEST(bit_range, bit_range_get)
 {
     using A = regi::bit_range<"A", std::uint8_t, 5, 3>;
@@ -94,3 +108,31 @@ TEST(bit_range, bit_range_set)
     A::set(target3, value3);
     ASSERT_EQ(target3, 0b1101'0000);
 }
+
+// for now, we removed the ability to nest bit_ranges
+#if 0
+TEST(bit_range, single_nested)
+{
+    using B = regi::bit_range<"B", std::uint8_t, 31, 24>;
+    using C = regi::bit_range<"C", std::uint8_t, 23, 16>;
+
+    using A = regi::bit_range<"A", std::uint16_t, 31, 16, B, C>;
+    using RegisterStorageType = std::uint32_t;
+
+    static_assert(B::mask<RegisterStorageType> == 0xFF'00'00'00);
+    static_assert(C::mask<RegisterStorageType> == 0x00'FF'00'00);
+    static_assert(A::mask<RegisterStorageType> == 0xFF'FF'00'00);
+}
+#endif
+
+// TEST(bit_range, allows_enum_as_storage_type)
+// {
+//     enum class E : std::uint8_t
+//     {
+//         X,
+//         Y,
+//         Z
+//     };
+//
+//     using A = regi::bit_range<"A", E, 7, 0>;
+// }

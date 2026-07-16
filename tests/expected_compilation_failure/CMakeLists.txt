@@ -5,6 +5,7 @@ include(CTest)
 # NOTE: compiles a given file (assumes singular source file) with the given libraries (compiled as private to the test target). the test passes if the target fails to compile AND the compiler output matches the given expected_error_regex regular expression
 # TODO: im not exactly sure if passing multiple library names works as expected. read some more about how to pass multiple names in a single parameter (but im fairly confident you can pass multiple names in a single parameter using ';' delimiter or by setting a list variable... idk tho)
 # TODO: we might expand this fn to pass include directories, if that ever becomes necessary
+# NOTE: (for usage) any regex string with ANY special characters should be considered carefully; check how to write a regex in cmake for examples, but it seems we need to double escape parens like "\\(my text\\)"
 function(add_expected_compilation_failure_test
     name
     expected_error_regex
@@ -66,4 +67,9 @@ endfunction()
 add_regi_expected_compilation_failure_test(
     register_requires_unique_labels
     "all bit ranges within this register must have unique labels"
+)
+
+add_regi_expected_compilation_failure_test(
+    register_st_must_contain_bit_range_st
+    "the leftmost bit index \\(MSB\\) must be less than the number of bits in the underlying storage type"
 )

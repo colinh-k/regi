@@ -41,11 +41,23 @@ concept register_bus = requires(
     } -> std::same_as<std::expected<void, typename T::error_type>>;
 };
 
-// represents a type with an id field
+// storage types must be either integral types or scoped enum (ie 'enum
+// class/struct'). signed integral types are allowed since it allows the user
+// to use a signed register value in an expression more easily (TODO: test
+// this)
+//
+// TODO: actually, i think we might try requiring the register storage type to
+// be unsgined integral.
+//
+// enums are allowed since a register/bitrange might represent a set of
+// enumerated values, and its easier for users to work with enum types. scoped
+// enums in particular are required to better encourage users to use best
+// practices (scped enums do not automaticlly convert to their underlying type)
 template <typename T>
-concept IsIdentifier = requires() {
-    { T::id } -> std::convertible_to<std::size_t>;
-};
+concept bit_range_storage = std::integral<T> or std::is_scoped_enum_v<T>;
+
+template <typename T>
+concept register_storage = std::unsigned_integral<T>;
 
 };  // namespace concepts
 
