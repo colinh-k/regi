@@ -4,9 +4,6 @@
 
 a c++ library to facilitate hardware register configuration and device communication
 
-### note on c++ code and compatibility with compilers on github CI runners
-it seems the ubuntu-latest runner only has gcc13, so we cant use some of the latest c++23 features, which is a bummer. a solution would be to configure the CI run environment to install the latest gcc before building. for now, i will refrain from using c++ features that cant compile with gcc13
-
 ## compile and test this project with `cmake` presets
 
 build and run tests on the host:
@@ -15,8 +12,11 @@ $ cmake --workflow apple-clang-debug
 ```
 
 cross-compile the library using the `stm32f3` toolchain
+
 > NOTE: for now, this cmake target probably doesnt compile anything
+
 > TODO: i will eventually add a sample project to show the library compiles with a cross-compiler. necessary since the tests only compile on host machines
+
 ```bash
 $ cmake --workflow stm32f3-debug
 ```

@@ -42,8 +42,11 @@ read_single()
         typename BlockType::template find_register_by_label<Label>;
     using bit_range_t =
         typename BlockType::template find_bit_range_by_label<Label>;
+    using register_storage_type = typename register_t::storage_type;
 
-    return bus_type::template read<bit_range_t::mask>(register_t::address);
+    return bus_type::template read<
+        bit_range_t::template mask<register_storage_type>>(
+        register_t::address);
 };
 
 // assumes all expecteds have the same error type E

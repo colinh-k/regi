@@ -69,6 +69,11 @@ make_contiguous_bit_mask() -> StorageType
 // register_description type gets used, which is a bit strange. i would prefere
 // if it occurred when the bit_range type alias gets declared, but that might
 // not be possible
+//
+// NOTE: the [MSB,LSB] range is relative to the register's storage type, which
+// is known eventually when this bit range gets combined into a register type.
+// therefore, the storage type of this bit range may be smaller than the
+// containing register storage type
 template <tmcpp::consteval_string Label,
           std::unsigned_integral StorageType,
           std::size_t MSB,
@@ -91,15 +96,18 @@ struct bit_range
     // enum, so templating the mask allows it to be the same type as the
     // register, which is useful since the mask and register value will be
     // operated on bitwise
+    template <typename RegisterStorageType>
     static constexpr auto mask
-        = make_contiguous_bit_mask<StorageType, MSB, LSB>();
+        = make_contiguous_bit_mask<RegisterStorageType, MSB, LSB>();
 
     // read the bits of this range from the given value. bits of this range
     // are shifted to align with the LSB of the storage type
+    template <typename RegisterStorageType>
     [[nodiscard]] static constexpr auto
-    get(StorageType value)
+    get(RegisterStorageType value)
     {
-        return static_cast<StorageType>((value & mask) >> LSB);
+        return static_cast<StorageType>((value & mask<RegisterStorageType>)
+                                        >> LSB);
     }
 
     // sets the bits of this range to the given value in the given storage type
@@ -113,14 +121,15 @@ struct bit_range
     // take a copy, and return a new instance with the bits written into the
     // target. this would require users to assign the return value back to
     // their target variable
+    template <typename RegisterStorageType>
     static constexpr auto
-    set(StorageType &target, StorageType value)
+    set(RegisterStorageType &target, StorageType value)
     {
         // TODO: we should do (mask & (value << LSB)) instead of just (value <<
         // LSB) so that the provided value is guaranteed to not affect other
         // bits outside this range
         target = static_cast<StorageType>(
-            static_cast<StorageType>(target & ~mask)
+            static_cast<StorageType>(target & ~mask<RegisterStorageType>)
             | static_cast<StorageType>(value << LSB));
     }
 };

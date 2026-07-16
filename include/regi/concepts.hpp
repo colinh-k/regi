@@ -31,11 +31,13 @@ concept register_bus = requires(
     typename RegisterDescription::address_type address) {
     typename T::error_type;
     {
-        T::template read<RegisterDescription::mask>(address)
+        T::template read<RegisterDescription::template mask<
+            typename RegisterDescription::storage_type>>(address)
     } -> std::same_as<std::expected<typename RegisterDescription::storage_type,
                                     typename T::error_type>>;
     {
-        T::template write<RegisterDescription::mask>(address, value)
+        T::template write<RegisterDescription::template mask<
+            typename RegisterDescription::storage_type>>(address, value)
     } -> std::same_as<std::expected<void, typename T::error_type>>;
 };
 

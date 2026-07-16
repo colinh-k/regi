@@ -11,13 +11,10 @@ FetchContent_MakeAvailable(googletest)
 add_executable(all-tests)
 target_sources(all-tests
     PRIVATE
-        # set_power_mode.cpp
-        # combine_bytes.cpp
-        # read_acceleration_raw.cpp
-        regi.cpp
         register_block.cpp
         register.cpp
         read.cpp
+        bit_range.cpp
 )
 target_link_libraries(all-tests
     PRIVATE
