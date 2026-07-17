@@ -26,6 +26,10 @@ make_contiguous_bit_mask() -> StorageType
                   "of bits in the underlying storage type");
     static_assert(MSB >= LSB, "MSB and LSB must define a non-empty range");
 
+#if 1
+    // TODO: i think this could be simplified to ((T{1} << (MSB - LSB)) - 1)
+    return ((StorageType{ 1 } << (MSB - LSB + 1)) - 1) << LSB;
+#else
     // algorithm explanation:
     // consider an invocation with T=uint8_t, MSB=3, LSB=1
     // (1) 0b1111'1111 [all bits mask]
@@ -33,10 +37,6 @@ make_contiguous_bit_mask() -> StorageType
     // (3) 0b0000'1110 [left shift by LSB=1]
     // done
 
-#if 0
-    // TODO: i think this could be simplified to ((T{1} << (MSB - LSB)) - 1)
-    return ((StorageType{ 1 } << (MSB - LSB)) - 1);
-#else
     const auto n_set_bits = MSB - LSB + 1;
     const auto n_unset_bits
         = std::numeric_limits<StorageType>::digits - n_set_bits;
