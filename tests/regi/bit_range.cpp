@@ -61,11 +61,11 @@ TEST(register_description,
 {
     // the range [MSB,LSB] is relative to the register's storage type, which is
     // decided later when computing the mask
-    using A = regi::bit_range<"A", std::uint8_t, 29, 19>;
+    using A = regi::bit_range<"A", std::uint8_t, 27, 20>;
     using B = regi::bit_range<"B", std::uint8_t, 13, 6>;
     using register_storage_type = std::uint32_t;
 
-    static_assert(A::mask<register_storage_type> == 0x3FF80000);
+    static_assert(A::mask<register_storage_type> == 0xFF00000);
     static_assert(B::mask<register_storage_type> == 0x3FC0);
 }
 
@@ -107,6 +107,28 @@ TEST(bit_range, bit_range_set)
 
     A::set(target3, value3);
     ASSERT_EQ(target3, 0b1101'0000);
+}
+
+TEST(bit_range, set_where_range_is_smaller_than_container)
+{
+    // set the bits of a range where the extent of the range is smaller than
+    // the storage / container type
+    // this checks that erroneous narrowing conversions are not performed
+    // (which was a previous bug)
+
+    using A = regi::bit_range<"A", std::uint8_t, 15, 8>;
+    auto target = std::uint16_t{ 0 };
+    constexpr auto value = A::storage_type{ 0xFF };
+
+    A::set(target, value);
+    ASSERT_EQ(target, 0xFF00);
+}
+
+TEST(bit_range, lsb_defaults_to_msb)
+{
+    // if we only specify MSB, then the range is a single bit, ie [MSB,MSB]
+    using A = regi::bit_range<"A", std::uint32_t, 17>;
+    static_assert(A::mask<A::storage_type> == (1 << 17));
 }
 
 // for now, we removed the ability to nest bit_ranges

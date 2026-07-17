@@ -59,6 +59,11 @@ concept bit_range_storage = std::integral<T> or std::is_scoped_enum_v<T>;
 template <typename T>
 concept register_storage = std::unsigned_integral<T>;
 
+// true if converting From to To results in a narrowing conversion (usually
+// only relevant for integral types)
+template <typename From, typename To>
+concept narrows_to = not requires(From f) { To{ f }; };
+
 };  // namespace concepts
 
 };  // namespace regi

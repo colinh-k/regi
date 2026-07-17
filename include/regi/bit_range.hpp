@@ -33,8 +33,10 @@ make_contiguous_bit_mask() -> StorageType
     // (3) 0b0000'1110 [left shift by LSB=1]
     // done
 
+#if 0
     // TODO: i think this could be simplified to ((T{1} << (MSB - LSB)) - 1)
-
+    return ((StorageType{ 1 } << (MSB - LSB)) - 1);
+#else
     const auto n_set_bits = MSB - LSB + 1;
     const auto n_unset_bits
         = std::numeric_limits<StorageType>::digits - n_set_bits;
@@ -42,6 +44,7 @@ make_contiguous_bit_mask() -> StorageType
     const auto lower_n_bits_mask = all_bits_mask >> n_unset_bits;
     const auto final_mask = lower_n_bits_mask << LSB;
     return final_mask;
+#endif
 }
 
 // T must be big enough to fit the range [MSB,LSB]. RegisterType must be big
@@ -79,12 +82,22 @@ make_contiguous_bit_mask() -> StorageType
 template <tmcpp::consteval_string Label,
           std::unsigned_integral StorageType,
           std::size_t MSB,
-          std::size_t LSB>
+          std::size_t LSB = MSB>
 struct bit_range
 {
     static constexpr auto label = Label;
 
     using storage_type = StorageType;
+
+    // NOTE: the extent of our range cannot exceed our storage type. but also
+    // note that the range can be relative to the register type, which may be
+    // large; ie [25,20] for a uint8_t bit range which will occupy a register
+    // with size uint32_t is valid, but [31,0] for a uint8_t bit range is not
+    // valid (regardless of the containing register's size)
+    static_assert((MSB >= LSB)
+                      and (MSB - LSB
+                           < std::numeric_limits<StorageType>::digits),
+                  "bit range size must fit inside its storage type");
 
     // NOTE: StorageType must be at least big enough to fit the range
     // [MSB,LSB]
@@ -119,16 +132,32 @@ struct bit_range
     // target. this would require users to assign the return value back to
     // their target variable. measure performance and find out which method is
     // better !!
+    //
+    // NOTE: using concepts, we can check that converting this storage type to
+    // the register's storage type does not yield a narrowing conversion, ie
+    // this storage type must fit inside the register's storage type
     template <concepts::register_storage RegisterStorageType>
+        requires(not concepts::narrows_to<StorageType, RegisterStorageType>)
     static constexpr auto
     set(RegisterStorageType &target, StorageType value)
     {
         // TODO: we should do (mask & (value << LSB)) instead of just (value <<
         // LSB) so that the provided value is guaranteed to not affect other
-        // bits outside this range
-        target = static_cast<StorageType>(
-            static_cast<StorageType>(target & ~mask<RegisterStorageType>)
-            | static_cast<StorageType>(value << LSB));
+        // bits outside this range. or, we should make sure the given value
+        // does not have bits set outside this range
+
+        // NOTE: i would prefer to write RegisterStorageType{<...>} instead of
+        // static_cast() to convert the values since {} prevents narrowing
+        // conversion. however, for bitwise operations (like ~, etc) whenever
+        // the storage types are smaller than int, they are promoted to int (or
+        // uint) according to integer promotion rules. this means we MUST use
+        // static_cast() since we may have narrowing when converting back to
+        // the storage type from the promoted integer type
+        target = static_cast<RegisterStorageType>(
+            static_cast<RegisterStorageType>(target
+                                             & ~mask<RegisterStorageType>)
+            | static_cast<RegisterStorageType>(
+                static_cast<RegisterStorageType>(value) << LSB));
     }
 };
 

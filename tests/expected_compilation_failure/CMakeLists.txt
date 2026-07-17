@@ -73,3 +73,14 @@ add_regi_expected_compilation_failure_test(
     register_st_must_contain_bit_range_st
     "the leftmost bit index \\(MSB\\) must be less than the number of bits in the underlying storage type"
 )
+
+add_regi_expected_compilation_failure_test(
+    bit_range_size_must_fit_in_its_storage_type
+    "bit range size must fit inside its storage type"
+)
+
+# TODO: this regex might depend on the compiler; i just want to check that the failing concept is the reason the compilation fails
+add_regi_expected_compilation_failure_test(
+    bit_range_set_requires_non_narrowing_storage_types
+    "because \'\!concepts::narrows_to<[^>]*>\' evaluated to false"
+)
