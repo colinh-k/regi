@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <expected>
+#include <utility>
 
 namespace regi
 {
@@ -63,6 +64,21 @@ concept register_storage = std::unsigned_integral<T>;
 // only relevant for integral types)
 template <typename From, typename To>
 concept narrows_to = not requires(From f) { To{ f }; };
+
+// TODO: we should probably write a new concept (like
+// compatible_storage_types<From, To>) which checks that either (1) the pair
+// satisfy 'not narrows_to<From, To>' AND they are both integral (but note To
+// must be unsigned_integral) types, or (2) the From type is a scoped enum AND
+// its underlying type satisfies 'not narrows_to<UnderlyingFrom, To>'
+//
+// ultimately, we want to disallow a situation where From is an enum and its
+// underlying type narrowly converts to the To type
+// NOTE: precondition: From is bit_range_storage and To is register_storage
+template <typename From, typename To>
+concept compatible_storage_types
+    = (std::is_scoped_enum_v<From>
+       and (not narrows_to<std::underlying_type_t<From>, To>))
+      or (std::integral<From> and (not narrows_to<From, To>));
 
 };  // namespace concepts
 

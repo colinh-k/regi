@@ -5,7 +5,7 @@ FetchContent_Declare(tmcpp
     GIT_REPOSITORY
         https://github.com/colinh-k/tmcpp
     GIT_TAG
-        0e7a8da150a64d632e6cec414e655f3e1fd393b8
+        9622b0a6518ae0cbe371f3c32edb89c8dada3e11
     GIT_SHALLOW
         true
     EXCLUDE_FROM_ALL

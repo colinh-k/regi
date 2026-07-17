@@ -69,7 +69,7 @@ TEST(register_description,
     static_assert(B::mask<register_storage_type> == 0x3FC0);
 }
 
-TEST(bit_range, bit_range_get)
+TEST(bit_range, get_simple)
 {
     using A = regi::bit_range<"A", std::uint8_t, 5, 3>;
     constexpr auto value1 = std::uint8_t{ 0b1111'1111 };
@@ -86,7 +86,7 @@ TEST(bit_range, bit_range_get)
 }
 
 // TODO: test for idempotency
-TEST(bit_range, bit_range_set)
+TEST(bit_range, set_simple)
 {
     using A = regi::bit_range<"A", std::uint8_t, 6, 2>;
 
@@ -147,14 +147,142 @@ TEST(bit_range, single_nested)
 }
 #endif
 
-// TEST(bit_range, allows_enum_as_storage_type)
-// {
-//     enum class E : std::uint8_t
-//     {
-//         X,
-//         Y,
-//         Z
-//     };
-//
-//     using A = regi::bit_range<"A", E, 7, 0>;
-// }
+TEST(bit_range, allows_scoped_enum_as_storage_type)
+{
+    enum class E : std::uint8_t
+    {
+        W = 0,
+        X,
+        Y,
+        Z
+    };
+
+    using A = regi::bit_range<"A", E, 8, 7>;
+    // just use A arbitarily so it gets instantiated and all its static_asserts
+    // are evaluated
+    [[maybe_unused]] auto a = A{};
+
+    // should NOT compile (F is not a scoped enum):
+#if 0
+    enum F
+    {
+        X,
+        Y,
+        Z
+    };
+
+    using B = regi::bit_range<"B", F, 7, 0>;
+#endif
+}
+
+TEST(bit_range, get_with_scoped_enum_storage_type)
+{
+    enum class E : std::uint8_t
+    {
+        W = 0,
+        X,
+        Y,
+        Z
+    };
+
+    using A = regi::bit_range<"A", E, 8, 7>;
+
+    ASSERT_EQ(A::get(0xFE'7Fu), E::W);
+    ASSERT_EQ(A::get(0xFE'FFu), E::X);
+    ASSERT_EQ(A::get(0xFF'7Fu), E::Y);
+    ASSERT_EQ(A::get(0xFF'FFu), E::Z);
+}
+
+TEST(bit_range, set_with_scoped_enum_storage_type)
+{
+    enum class E : std::uint8_t
+    {
+        W = 0,
+        X,
+        Y,
+        Z
+    };
+
+    using A = regi::bit_range<"A", E, 8, 7>;
+    using RegisterStorageType = std::uint16_t;
+
+    auto target = RegisterStorageType{ 0xFE'7F };
+
+    A::set(target, E::W);
+    ASSERT_EQ(target, 0xFE'7F);
+
+    A::set(target, E::X);
+    ASSERT_EQ(target, 0xFE'FF);
+
+    A::set(target, E::Y);
+    ASSERT_EQ(target, 0xFF'7F);
+
+    A::set(target, E::Z);
+    ASSERT_EQ(target, 0xFF'FF);
+
+    // just for extra thoroughness, check that we can set the bits to a
+    // previous value (idk if this actually tests anything new, but it makes me
+    // feel better ok)
+    A::set(target, E::W);
+    ASSERT_EQ(target, 0xFE'7F);
+
+// should NOT compile (E underlying type u16 is larger than target storage type
+// u8, which would incur a narrowing conversion)
+#if 0
+    enum class E : std::uint16_t
+    {
+        X = 0,
+        Y,
+        Z
+    };
+
+    using A = regi::bit_range<"A", E, 3, 2>;
+
+    auto target = std::uint8_t{ 0xFF };
+    auto value = A::storage_type{ 0 };
+
+    A::set(target, value);
+#endif
+}
+
+TEST(bit_range, set_and_get_with_scoped_enum_storage_type)
+{
+    enum class E : std::uint8_t
+    {
+        W = 0,
+        X,
+        Y,
+        Z
+    };
+
+    using A = regi::bit_range<"A", E, 8, 7>;
+    using RegisterStorageType = std::uint16_t;
+
+    auto target = RegisterStorageType{ 0xFE'7F };
+
+    // i didnt make a test case for each enum value bc i got bored :/
+    A::set(target, E::Y);
+    ASSERT_EQ(A::get(target), E::Y);
+}
+
+TEST(bit_range, set_ignores_bits_outside_bit_range)
+{
+    using A = regi::bit_range<"A", std::uint8_t, 2, 1>;
+    using RegisterStorageType = std::uint16_t;
+
+    auto register_value = RegisterStorageType{ 0b0110 };
+
+    A::set(register_value, 0b110);
+    ASSERT_EQ(register_value, 0b0100);
+
+    A::set(register_value, 0b100);
+    ASSERT_EQ(register_value, 0b0000);
+}
+
+// TODO: add test to check what happens when we try to assign an enum value to
+// a bit range (using set()) whose storage type is (1) not an enum (ie an
+// integral type), (2) a different enum type. also try assigning an integral
+// type to a bit range with underlying type that is (1) an enum with the same
+// underlying integral type, (2) an enum with different underlying integral
+// type. i think the expected behaviour should be that all these cases FAIL to
+// compile

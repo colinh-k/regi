@@ -82,5 +82,9 @@ add_regi_expected_compilation_failure_test(
 # TODO: this regex might depend on the compiler; i just want to check that the failing concept is the reason the compilation fails
 add_regi_expected_compilation_failure_test(
     bit_range_set_requires_non_narrowing_storage_types
-    "because \'\!concepts::narrows_to<[^>]*>\' evaluated to false"
+    # NOTE: this is a VERY generic error, so this test does NOT guarantee that the expected error actually occured
+    # TODO: find a better way to detect concept failures that works cross-platform/compiler
+    "constraints not satisfied"
+    # NOTE: this constraint regex only works on clang
+    # "because \'\!concepts::narrows_to<[^>]*>\' evaluated to false"
 )
