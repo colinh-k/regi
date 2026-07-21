@@ -4,8 +4,8 @@ project(regi
         CXX
 )
 
-option(PROJECT_ENABLE_TESTING "enable building and running tests" FALSE)
-option(PROJECT_ENABLE_WARNINGS_AS_ERRORS "interpret compiler warnings as errors" TRUE)
+option(REGI_ENABLE_TESTING "enable building and running tests" FALSE)
+option(REGI_ENABLE_WARNINGS_AS_ERRORS "interpret compiler warnings as errors" TRUE)
 
 # TODO: setup static analyzers
 
@@ -13,7 +13,7 @@ option(PROJECT_ENABLE_WARNINGS_AS_ERRORS "interpret compiler warnings as errors"
 
 add_subdirectory(include)
 
-if(PROJECT_ENABLE_TESTING)
+if(REGI_ENABLE_TESTING)
     enable_testing()
     add_subdirectory(tests)
 endif()

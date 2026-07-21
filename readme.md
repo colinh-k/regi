@@ -10,6 +10,9 @@ build and run tests on the host:
 ```bash
 $ cmake --workflow apple-clang-debug
 ```
+select the appropriate workflow for your host platform, or provide your own `cmake` toolchain file. if providing your own, see the `cmake` presets file for examples on how to add your own platform's workflow
+
+> NOTE: currently, there are workflows configured for `clang` on macos, `gcc` on ubuntu, and `gnu arm-none-eabi` on macos and ubuntu
 
 cross-compile the library using the `stm32f3` toolchain
 
