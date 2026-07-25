@@ -52,6 +52,8 @@ template <typename ReadRequest> struct register_block_proxy
             typename block_type::template register_has_label_equal_to<Label>,
             typename ReadRequest::registers>;
 
+        // TODO: this if constexpr block could probably be refactored as just
+        // an assert
         if constexpr (std::is_same_v<index, tmcpp::not_found>)
         {
             static_assert(false, "the requested label was not found within "

@@ -17,6 +17,13 @@ TEST(bit_range_proxy, implicitly_converts_to_bit_range_storage_type)
 
     // implicit conversion should occur here
     ASSERT_TRUE(proxy == 0b11);
+
+    // TODO: test that it automaticlly converts when used as a fn parameter
+    // TODO: is it possible to make it convert when used as a parameter to
+    // printf() (with the appropriate format specifier ofc) ?
+    //
+    // constexpr auto foo = [](std::uint8_t x) { return x++; };
+    // foo(proxy);
 }
 
 TEST(bit_range_proxy, assignment)
