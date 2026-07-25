@@ -1,6 +1,9 @@
 #pragma once
 
 #include "regi/concepts.hpp"
+#include "regi/identifier.hpp"
+#include "regi/read_request.hpp"
+
 #include <type_traits>
 
 #include "tmcpp/algorithm.hpp"
@@ -76,6 +79,17 @@ struct register_block
             // return tmcpp::not_found{};
         }
     }());
+
+    template <tmcpp::consteval_string... Labels>
+    auto
+    operator()(identifier<Labels>...) const
+    {
+        // TODO: should we perform some checks here so the user gets nicer
+        // error messages ? like if we pass multiple labels (which would be a
+        // redundant read), or if user passes labels that dont exist ? for now,
+        // those checks happen in read_request<>
+        return read_request<register_block, Labels...>{};
+    }
 
 #if 0
     // returns a register type to which the given bit range id belongs (note it
