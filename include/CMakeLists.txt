@@ -28,7 +28,6 @@ target_sources(regi.regi
             regi/regi.hpp
             regi/register_block_proxy.hpp
             regi/register_block.hpp
-            regi/register_proxy.hpp
             regi/register.hpp
             regi/write.hpp
             regi/write_request.hpp

@@ -31,6 +31,8 @@ concept register_bus = requires(
     typename RegisterDescription::storage_type value,
     typename RegisterDescription::address_type address) {
     typename T::error_type;
+    // the error_type must be constructible via {}
+    { typename T::error_type{} };
     {
         T::template read<RegisterDescription::template mask<
             typename RegisterDescription::storage_type>>(address)

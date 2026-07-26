@@ -17,7 +17,6 @@
 #include "regi/read_request.hpp"
 #include "regi/register.hpp"
 #include "regi/register_block.hpp"
-#include "regi/register_proxy.hpp"
 #include "regi/write.hpp"
 #include "regi/write_request.hpp"
 

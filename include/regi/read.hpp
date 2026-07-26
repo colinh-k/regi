@@ -4,33 +4,12 @@
 #include <optional>
 
 #include "regi/read_request.hpp"
-
 #include "regi/register_block_proxy.hpp"
 
-#include "tmcpp/consteval_string.hpp"
 #include "tmcpp/tmcpp.hpp"
 
 namespace regi
 {
-
-// yields the register
-template <typename RegisterBlock> struct label_to_register
-{
-    // NOTE: we need to use the typename version of labels (aka
-    // std::integral_constant<>) since invokable metafunctions require type
-    // template params (ie NOT nttp)
-    // TODO: currently, we rely on the find_register_by_label<> fn to abort if
-    // the label is not found, since we dont check that here
-    template <typename WrappedBitRangeLabel>
-    using invoke = typename RegisterBlock::template find_register_by_label<
-        WrappedBitRangeLabel::value>;
-};
-
-struct register_to_storage_type
-{
-    template <typename Register>
-    using invoke = typename Register::storage_type;
-};
 
 // perform a read of the bit range with the given label inside the given block
 template <typename BlockType, tmcpp::consteval_string Label>
@@ -38,15 +17,15 @@ auto
 read_single()
 {
     using bus_type = typename BlockType::bus_type;
-    using register_t =
+    using register_type =
         typename BlockType::template find_register_by_label<Label>;
-    using bit_range_t =
+    using bit_range_type =
         typename BlockType::template find_bit_range_by_label<Label>;
-    using register_storage_type = typename register_t::storage_type;
+    using register_storage_type = typename register_type::storage_type;
 
     return bus_type::template read<
-        bit_range_t::template mask<register_storage_type>>(
-        register_t::address);
+        bit_range_type::template mask<register_storage_type>>(
+        register_type::address);
 };
 
 // assumes all expecteds have the same error type E
@@ -72,23 +51,16 @@ evaluate_expecteds(const std::expected<Ts, E>... expecteds)
 
     if (all_are_valid)
     {
+        // TODO: is std::move() really necessary here ?
         return std::make_tuple(std::move(expecteds.value())...);
     }
 
     return std::unexpected(first_error);
 }
 
-// returns the bits of BitRange from the given register, using the given
-// bus interface
-// TODO: shouldnt the return type be the same as the BitRange's storage
-// type ? so it can be an enum ?
-// NOTE: to support multiple reads, we return
-// a tuple (inside the std::expected) of the bit ranges in order, so users
-// should use structured bindings to unpack
-// TODO: returning a tuple is error prone: the user must refer to values in
-// the same order as provided in the template parameter pack. it would be
-// better to return an object that can perform lookups by name or by id/tag
-// (this would require bit ranges to have an id/tag)
+// returns a proxy object containing each of the registers that contain the
+// given bit ranges (specified by label). read occurs over the register block's
+// bus
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 auto
 read(read_request<RegisterBlock, Labels...>) -> std::expected<

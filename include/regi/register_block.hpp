@@ -90,40 +90,6 @@ struct register_block
         // those checks happen in read_request<>
         return read_request<register_block, Labels...>{};
     }
-
-#if 0
-    // returns a register type to which the given bit range id belongs (note it
-    // may be the register itself, and thats ok)
-    template <concepts::IsIdentifier Id>
-    static consteval auto
-    get_register_by_bit_range_id()
-    {
-        using found_type
-            = tmcpp::find_type_if<tmcpp::bind_front<P, Id>::template fn,
-                                    std::tuple<RegisterDescriptions...>>;
-
-        // auto found = tmcpp::typelist<
-        //     RegisterDescriptions...>::template get_by_id<Id>();
-        // using found_type = decltype(found);
-        static constexpr auto n_found = std::tuple_size_v<found_type>;
-
-        static_assert(
-            n_found == 1,
-            "the requested bit range does not belong to "
-            "this register block, or the "
-            "registers in this register block do not have unique ids");
-
-        using register_description_type = std::tuple_element_t<0, found_type>;
-        return register_description_type{};
-    }
-
-    template <concepts::IsIdentifier Id>
-    static consteval auto
-    get_bit_range_by_id()
-    {
-        static_assert(false, "not yet implmeneted");
-    }
-#endif
 };
 
 };  // namespace regi
