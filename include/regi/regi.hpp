@@ -9,10 +9,10 @@
 
 #include <tuple>
 
-#include "regi/identifier.hpp"
 #include "regi/bit_range.hpp"
 #include "regi/bit_range_proxy.hpp"
 #include "regi/concepts.hpp"
+#include "regi/identifier.hpp"
 #include "regi/read.hpp"
 #include "regi/read_request.hpp"
 #include "regi/register.hpp"

@@ -6,6 +6,12 @@
 
 #include "null_bus.hpp"
 
+// TODO: more often than not, specifying two regiseters with the same address
+// is a programmer error; should we throw an error (static assert in register
+// block) when a block detects it contains two registers with the same address
+// ? the user might intentially do this tho, so we should provide a way to
+// disable that behavior, but the default should be error
+
 TEST(register_block, find_bit_range_by_label)
 {
     using A = regi::bit_range<"A", std::uint8_t, 7, 6>;
@@ -104,3 +110,20 @@ TEST(register_block, operator_call_with_runtime_values)
     ASSERT_EQ(proxy["W"_i], 0b0100);
     ASSERT_EQ(proxy["R2"_i], 0b1001'0000);
 }
+
+// TODO: put this in the compile failure test section
+#if 0
+TEST(register_block, operator_call_should_fail_for_string_literal)
+{
+    using namespace regi::literals;
+
+    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
+    using R = regi::register_description<"R", std::uint8_t, 0x5u, X>;
+
+    using bus = null_bus<std::uint8_t, int>;
+    using B = regi::register_block<bus, R>;
+    static constexpr auto block = B{};
+
+    auto request = block("X"_i, "R");
+}
+#endif

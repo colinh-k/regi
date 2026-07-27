@@ -6,6 +6,18 @@
 
 namespace regi
 {
+// TODO: move these to their own file
+struct not_found final
+{
+};
+
+struct not_unique final
+{
+};
+};  // namespace regi
+
+namespace regi
+{
 
 namespace concepts
 {

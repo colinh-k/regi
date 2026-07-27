@@ -54,7 +54,8 @@ struct register_block
         using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, registers>;
 
         if constexpr (found_registers::size > 1) {
-            throw "multiple bit ranges have the same label in this block; bit range labels must be unique within blocks";
+            // static_assert(found_registers::size > 1, "multiple bit ranges have the same label in this block; bit range labels must be unique within blocks");
+            return not_unique{};
         } else if constexpr (found_registers::size == 1) {
             // use the found register type to lookup the bit range
             using found_register = found_registers::template at<0>;
@@ -70,19 +71,20 @@ struct register_block
         using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, registers>;
 
         if constexpr (found_registers::size > 1) {
-            throw "multiple registers in this block contain the same label; labels must be unique across all registers and bit ranges in this block";
+            // static_assert(found_registers::size > 1, "multiple registers in this block contain the same label; labels must be unique across all registers and bit ranges in this block");
+            return not_unique{};
         } else if constexpr (found_registers::size == 1) {
             // use the found register type to lookup the bit range
             using found_register = typename found_registers::template at<0>;
             return found_register{};
         } else {
-            throw "the given label does not belong to any register in this block";
-            // return tmcpp::not_found{};
+            // static_assert(found_registers::size == 0, "the given label does not belong to any register in this block");
+            return not_found{};
         }
     }());
 
     template <tmcpp::consteval_string... Labels>
-    auto
+    constexpr auto
     operator()(identifier<Labels>...) const
     {
         static_assert(sizeof...(Labels) > 0,
@@ -140,6 +142,17 @@ struct register_block
         (assign_to_proxy(value_containers), ...);
 
         return proxy;
+    }
+
+    // NOTE: this is not very useful if the user mixes udl and string literals
+    // in a single call, since the compiler will match none of our overloads,
+    // which gives the user the error: "no matching function call" (or similar)
+    // instead of telling them to use the udl
+    template <std::size_t... N>
+    constexpr auto
+    operator()(const char (&...str)[N]) const
+    {
+        static_assert(false, "did you forget to use the udl '_i' ?");
     }
 };
 

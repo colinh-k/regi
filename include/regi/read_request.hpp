@@ -2,7 +2,9 @@
 
 #include "regi/concepts.hpp"
 
+#include "tmcpp/algorithm.hpp"
 #include "tmcpp/tmcpp.hpp"
+#include <type_traits>
 
 namespace regi
 {
@@ -15,6 +17,7 @@ namespace regi
 
 // TODO: we should probably check at compile time if the list of given ids is
 // unique
+// TODO: check each label exists in the block
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 struct read_request
 {
@@ -38,16 +41,34 @@ struct read_request
         using invoke = typename Register::storage_type;
     };
 
+    struct is_not_unique_or_not_found
+    {
+        template <typename T>
+        using invoke = std::bool_constant<std::is_same_v<T, not_unique>
+                                          or std::is_same_v<T, not_found>>;
+    };
+
     using block_type = RegisterBlock;
 
     using labels_as_types
         = tmcpp::list<std::integral_constant<decltype(Labels), Labels>...>;
     using registers
         = tmcpp::transform<label_to_register<block_type>, labels_as_types>;
-    // TODO: for now, we reserve one spot in this list for each register we are
-    // going to read; but that is inefficint. it would be much better to
-    // coalese reads to the same register into a single read, which would
-    // require refactoring this code
+
+    // check that all labels were successfully converted to their register
+    // types (programmer error if not)
+    // we do this by checking we cannot find any types which are not_unique or
+    // not_found
+    static_assert(
+        std::is_same_v<tmcpp::find_if<is_not_unique_or_not_found, registers>,
+                       tmcpp::not_found>,
+        "at least one provided label was either not found in this block or "
+        "was not unique among labels in this block");
+
+    // TODO: for now, we reserve one spot in this list for each register we
+    // are going to read; but that is inefficint. it would be much better
+    // to coalese reads to the same register into a single read, which
+    // would require refactoring this code
     using register_storage_types
         = tmcpp::transform<register_to_storage_type, registers>;
 
