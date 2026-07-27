@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <gtest/gtest.h>
 
 #include "regi/regi.hpp"
@@ -80,6 +81,34 @@ TEST(register_block_proxy,
     // range is defined
     ASSERT_EQ(proxy["X"_i], 0b101);
     ASSERT_EQ(proxy["Y"_i], 0b111);
+    ASSERT_EQ(proxy["W"_i], 0b1011);
+    ASSERT_EQ(proxy["Z"_i], 0b1);
     ASSERT_EQ(proxy["R1"_i], 0b0111'1010);
     ASSERT_EQ(proxy["R2"_i], 0b1010'1100);
+}
+
+TEST(register_block_proxy, supports_scoped_enum_as_bit_range_storage_type)
+{
+    using namespace regi::literals;
+
+    enum struct E : std::uint8_t
+    {
+        zeroth = 0x0,
+        first,
+        second,
+        third,
+        fourth
+    };
+
+    using X = regi::bit_range<"X", E, 3, 1>;
+    using R = regi::register_description<"R", std::uint8_t, 0x5u, X>;
+
+    using bus = null_bus<R::storage_type, int>;
+    using B = regi::register_block<bus, R>;
+
+    static constexpr auto block = B{};
+    constexpr auto proxy = block("X"_i = E::third);
+
+    static_assert(proxy["X"_i] == E::third);
+    static_assert(proxy["R"_i] == 0b0000'0110);
 }

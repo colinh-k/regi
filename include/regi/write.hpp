@@ -11,7 +11,7 @@ namespace regi
 // inside the given block
 template <typename BlockType, tmcpp::consteval_string Label>
 auto
-write_single(auto proxy)
+write_single(const auto &proxy)
 {
     using bus_type = typename BlockType::bus_type;
     using register_type =
@@ -42,9 +42,6 @@ auto
 evaluate_expecteds(const std::expected<Ts, E>... expecteds)
     -> std::expected<void, E>
 {
-    static_assert((std::is_void_v<Ts> and ... and true),
-                  "the value type of each std::expected object must be void");
-
     auto first_error = E{};
     const auto all_are_valid
         = ((expecteds.has_value() or (first_error = expecteds.error(), false))

@@ -45,7 +45,7 @@ template <typename ReadRequest> struct register_block_proxy
     // TODO: see if its possible to factor out some of the common code between
     // the const and non-const versions of operator[]
     template <tmcpp::consteval_string Label>
-    [[nodiscard]] auto
+    [[nodiscard]] constexpr auto
     operator[](identifier<Label>) const
     {
         // TODO: it feels a lil weird to reach into the register_block
@@ -80,7 +80,7 @@ template <typename ReadRequest> struct register_block_proxy
 
     // non-const version returns a bit_range_proxy, which supports assignment
     template <tmcpp::consteval_string Label>
-    [[nodiscard]] auto
+    [[nodiscard]] constexpr auto
     operator[](identifier<Label>)
     {
         using index = tmcpp::find_index_if<

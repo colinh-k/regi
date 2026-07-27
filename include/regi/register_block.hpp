@@ -3,6 +3,7 @@
 #include "regi/concepts.hpp"
 #include "regi/identifier.hpp"
 #include "regi/read_request.hpp"
+#include "regi/register_block_proxy.hpp"
 
 #include <type_traits>
 
@@ -84,11 +85,59 @@ struct register_block
     auto
     operator()(identifier<Labels>...) const
     {
+        static_assert(sizeof...(Labels) > 0,
+                      "creating a read request requires at least one label");
+
         // TODO: should we perform some checks here so the user gets nicer
         // error messages ? like if we pass multiple labels (which would be a
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
         return read_request<register_block, Labels...>{};
+    }
+
+    // build a register block proxy using the given values. usually
+    // subsequently passed to regi::write()
+    //
+    // NOTE: whatever value you specify for a given label will be statically
+    // cast to the bit_range's storage type, which might yield truncation or
+    // other strange behavior so BE MINDFUL
+    //
+    // TODO: maybe create a function make_write_request() and call that from
+    // this operator, so the user has an alternative method to obtain a
+    // write_request without using operator()
+    template <tmcpp::consteval_string... Labels,
+              concepts::bit_range_storage... ValueTypes>
+    [[nodiscard]] constexpr auto
+    operator()(
+        identifier_with_value<Labels, ValueTypes>... value_containers) const
+    {
+        static_assert(sizeof...(Labels) > 0,
+                      "creating a write request requires at least one label");
+
+        // TODO: should we perform some checks here so the user gets nicer
+        // error messages ? like if we pass multiple labels (which would be a
+        // redundant read), or if user passes labels that dont exist ? for now,
+        // those checks happen in read_request<>
+
+        using request = read_request<register_block, Labels...>;
+        auto proxy = register_block_proxy<request>{};
+
+        // some fold-expression magic to insert all the values into the proxy
+        const auto assign_to_proxy
+            = [&proxy]<tmcpp::consteval_string Label,
+                       concepts::bit_range_storage ValueType>(
+                  identifier_with_value<Label, ValueType> &value_container)
+        {
+            using bit_range_type = find_bit_range_by_label<Label>;
+            using bit_range_storage_type =
+                typename bit_range_type::storage_type;
+            proxy[identifier<Label>{}]
+                = static_cast<bit_range_storage_type>(value_container.value);
+        };
+
+        (assign_to_proxy(value_containers), ...);
+
+        return proxy;
     }
 };
 
