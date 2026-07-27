@@ -62,10 +62,8 @@ evaluate_expecteds(const std::expected<Ts, E>... expecteds)
 // given bit ranges (specified by label). read occurs over the register block's
 // bus
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
-auto
-read(read_request<RegisterBlock, Labels...>) -> std::expected<
-    register_block_proxy<read_request<RegisterBlock, Labels...>>,
-    typename RegisterBlock::bus_type::error_type>
+[[nodiscard]] auto
+read(read_request<RegisterBlock, Labels...>)
 {
     static_assert(sizeof...(Labels) > 0,
                   "at least 1 label is required to perform a read");

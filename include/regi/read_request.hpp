@@ -7,6 +7,12 @@
 namespace regi
 {
 
+// TODO: perhaps we could move all/most of the type aliases computed in this
+// read_request to a new 'request' type, since write_request will also need to
+// compute these types. this would allow register_block_proxy to depend on
+// 'request', instead of read_request, which makes more sense considering
+// register_block_proxy can also be initialized from a write_request
+
 // TODO: we should probably check at compile time if the list of given ids is
 // unique
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
@@ -47,26 +53,6 @@ struct read_request
 
     using register_storage_types_tuple
         = tmcpp::rename<register_storage_types, std::tuple>;
-
-#if 0
-    using labels = std::tuple<BitRangeLabels...>;
-
-    template <typename Id>
-    consteval static auto
-    contains()
-    {
-        // TODO: is it possible to use std::is_same_v<> since we are comparing
-        // types ? idk if it will recognize when two pairs are equivalent (ie
-        // if and only if their ids are the same)
-        return ((Id::id == Ids::id) or ... or false);
-    }
-
-    consteval static auto
-    group_by_register()
-    {
-        return mputils::group_by_id<Ids...>();
-    }
-#endif
 };
 
 };  // namespace regi

@@ -2,26 +2,78 @@
 
 #include <tuple>
 
+#include "regi/register_block_proxy.hpp"
+
 namespace regi
 {
+
+// perform a write of the given value to the bit range with the given label
+// inside the given block
+template <typename BlockType, tmcpp::consteval_string Label>
+auto
+write_single(auto proxy)
+{
+    using bus_type = typename BlockType::bus_type;
+    using register_type =
+        typename BlockType::template find_register_by_label<Label>;
+    using bit_range_type =
+        typename BlockType::template find_bit_range_by_label<Label>;
+    using register_storage_type = typename register_type::storage_type;
+
+    // lookup the REGISTER (not bit_range) value from the proxy, which is what
+    // we want to send on the bus
+    const auto value = proxy[identifier<register_type::label>{}];
+
+    return bus_type::template write<
+        bit_range_type::template mask<register_storage_type>>(
+        register_type::address, value);
+};
+
+// since this is intended to combine std::expected objects from several write()
+// calls, we know the value type is void for each of them.
+// NOTE: this implenmtation assumes all error types are the same (namely, E)
+// TODO: we should rename this fn. it does almost the same thing as
+// evaluate_expecteds from read.hpp. we disambiguate these functions via the
+// requires() clause, since std::expected from write() calls have void value
+// type
+template <typename... Ts, typename E>
+    requires(std::is_void_v<Ts> and ... and true)
+auto
+evaluate_expecteds(const std::expected<Ts, E>... expecteds)
+    -> std::expected<void, E>
+{
+    static_assert((std::is_void_v<Ts> and ... and true),
+                  "the value type of each std::expected object must be void");
+
+    auto first_error = E{};
+    const auto all_are_valid
+        = ((expecteds.has_value() or (first_error = expecteds.error(), false))
+           and ...);
+
+    if (all_are_valid)
+    {
+        return {};
+    }
+
+    return std::unexpected(first_error);
+}
 
 // NOTE: value is the value of the bit range that will be written (not shifted
 // to the range's position in the register)
 // TODO: decide if we want to use a requires() clause or static_assert() to
 // assert the list of bitranges is nonempty. static assert lets us emit an
 // error message, so that might be better, but requires is cooler imo
-template <typename Bus, typename... BitRanges>
-    requires(sizeof...(BitRanges) > 0)
-auto
-write(typename BitRanges::storage_type... values)
+template <typename RegisterBlock, tmcpp::consteval_string... Labels>
+[[nodiscard]] auto
+write(register_block_proxy<read_request<RegisterBlock, Labels...>> proxy)
 {
-    using FirstBitRange = std::tuple_element_t<0, std::tuple<BitRanges...>>;
-    static_assert(
-        ((BitRanges::register_description_type::address
-          == FirstBitRange::register_description_type::address)
-         and ...),
-        "all bit ranges must belong to the same register for a write "
-        "operation");
+    static_assert(sizeof...(Labels) > 0,
+                  "at least 1 label is required to perform a write");
+
+    // TODO: extracting the value from proxy via operator[] by constructing
+    // identifier<>{} seems very hacky... find a better design. rn i dont like
+    // the whole identifier<> concept
+    return evaluate_expecteds((write_single<RegisterBlock, Labels>(proxy))...);
 
     // TODO: when we implment access policies, check before writing that the
     // requested configuration does not result in a read-modify-write if the
@@ -31,13 +83,6 @@ write(typename BitRanges::storage_type... values)
     // unintended bits do not get overwritten
     // TODO: find out if it is guaranteed that all unsigned_integral types are
     // initialzed to 0 with {} initialization (i think they are)
-    auto reg_value =
-        typename FirstBitRange::register_description_type::storage_type{};
-    (BitRanges::set(reg_value, values), ...);
-    constexpr auto total_mask = (BitRanges::mask | ...);
-
-    return Bus::template write<total_mask>(
-        FirstBitRange::register_description_type::address, reg_value);
 }
 
 };  // namespace regi

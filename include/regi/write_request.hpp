@@ -7,9 +7,13 @@
 namespace regi
 {
 
-template <typename ReadRequest> using write_request = void;
+// for semantic consistency, we define a write_request to be a
+// register_block_proxy under-the-hood
+template <typename RegisterBlock, tmcpp::consteval_string... Labels>
+using write_request
+    = register_block_proxy<read_request<RegisterBlock, Labels...>>;
 
-};
+};  // namespace regi
 
 // NOTE: below are some old notes i thought might be useful for later, to make
 // sure we considered some edge cases

@@ -28,6 +28,8 @@ template <typename ReadRequest> struct register_block_proxy
     // returns a bit range proxy referencing the register value stored in this
     // proxy for the given bit range label
     //
+    // const-version returns a copy of the bit_range value
+    //
     // TODO: for consistency, we MUST assert that the lookup label is found
     // within the read request. this might be taken care of by querying the
     // registers type alias from the request type itself instead of querying
@@ -39,9 +41,12 @@ template <typename ReadRequest> struct register_block_proxy
     // bit ranges and registers in the block; maybe use <std::size_t N> as the
     // template param, then template the operator on
     // (tmcpp::consteval_string<N> Label) ?
+    //
+    // TODO: see if its possible to factor out some of the common code between
+    // the const and non-const versions of operator[]
     template <tmcpp::consteval_string Label>
-    auto
-    operator[](identifier<Label>)
+    [[nodiscard]] auto
+    operator[](identifier<Label>) const
     {
         // TODO: it feels a lil weird to reach into the register_block
         // implementation to access register_has_label_equal_to<>, but the
@@ -54,6 +59,34 @@ template <typename ReadRequest> struct register_block_proxy
 
         // TODO: this if constexpr block could probably be refactored as just
         // an assert
+        if constexpr (std::is_same_v<index, tmcpp::not_found>)
+        {
+            static_assert(false, "the requested label was not found within "
+                                 "this register block");
+        }
+        else
+        {
+            using register_type =
+                typename ReadRequest::registers::template at<index::value>;
+            using bit_range_type =
+                typename register_type::template find_bit_range_by_label<
+                    Label>;
+
+            auto &value = std::get<index::value>(register_values);
+
+            return bit_range_type::get(value);
+        }
+    }
+
+    // non-const version returns a bit_range_proxy, which supports assignment
+    template <tmcpp::consteval_string Label>
+    [[nodiscard]] auto
+    operator[](identifier<Label>)
+    {
+        using index = tmcpp::find_index_if<
+            typename block_type::template register_has_label_equal_to<Label>,
+            typename ReadRequest::registers>;
+
         if constexpr (std::is_same_v<index, tmcpp::not_found>)
         {
             static_assert(false, "the requested label was not found within "

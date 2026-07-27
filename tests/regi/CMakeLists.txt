@@ -12,10 +12,13 @@ add_executable(all-tests)
 target_sources(all-tests
     PRIVATE
         register_block.cpp
+        register_block_proxy.cpp
         register.cpp
         read.cpp
         bit_range.cpp
         bit_range_proxy.cpp
+        write_request.cpp
+        write.cpp
 )
 target_link_libraries(all-tests
     PRIVATE
