@@ -105,6 +105,8 @@ struct register_block
     // TODO: maybe create a function make_write_request() and call that from
     // this operator, so the user has an alternative method to obtain a
     // write_request without using operator()
+    // perhaps make_write_request() can take in pairs of Label-Value instead of
+    // requiring the user to use the udl, which is a bit cumbersome
     template <tmcpp::consteval_string... Labels,
               concepts::bit_range_storage... ValueTypes>
     [[nodiscard]] constexpr auto

@@ -16,15 +16,14 @@ struct mock_bus
 
     template <RegisterStorageType Mask>
     static auto
-    read(std::size_t address) -> std::expected<RegisterStorageType, error_type>
+    read(auto address) -> std::expected<RegisterStorageType, error_type>
     {
         return data.at(address);
     }
 
     template <RegisterStorageType Mask>
     static auto
-    write(std::size_t address, RegisterStorageType value)
-        -> std::expected<void, error_type>
+    write(auto address, auto value) -> std::expected<void, error_type>
     {
         data.at(address) = value;
 

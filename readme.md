@@ -34,7 +34,7 @@ $ cmake --workflow stm32f3-debug
 ## troubleshooting library usage
 
 - when using scoped enum type:
-    - make sure to declare the enum's underlying type to be at least as big as the register's storage type. if you dont, you might see an error saying `concepts::compatible_storage_types` or something was not satisfied
+    - make sure to declare the enum's underlying type to be at MOST as big as the register's storage type. if you dont, you might see an error saying `concepts::compatible_storage_types` was not satisfied
 
 ## TODO
 - [ ] add functionality to allow the user to specify if a register is read/write, readonly, writeonly, or restricted to some other special access pattern. this will allow users to catch errors at compile time (eg read of a write-only register)

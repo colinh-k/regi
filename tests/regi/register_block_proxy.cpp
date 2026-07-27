@@ -27,6 +27,21 @@ TEST(register_block_proxy, can_assign_to_single_bit_range)
     ASSERT_EQ(proxy["R"_i], 0b0000'1010);
 }
 
+TEST(register_block_proxy, can_assign_to_single_register)
+{
+    using namespace regi::literals;
+
+    using R = regi::register_description<"R", std::uint8_t, 0x5u>;
+
+    using bus = null_bus<R::storage_type, int>;
+    using B = regi::register_block<bus, R>;
+    static constexpr auto block = B{};
+
+    constexpr auto request = block("R"_i = 0b0110'1001);
+
+    static_assert(request["R"_i] == 0b0110'1001);
+}
+
 TEST(register_block_proxy,
      can_assign_to_multiple_bit_ranges_in_single_register)
 {
