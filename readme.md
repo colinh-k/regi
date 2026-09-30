@@ -54,3 +54,54 @@ $ cmake --workflow stm32f3-debug
     - this is likely due to how the register_proxy object behaves, although i dont understand some parts of it.
     - basically, if we declare the param as `const auto &proxy`, then we cannot write `proxy["some_identifier_string"_i]` (using `regi` syntax). this is bc `operator[]` is not const.
     - however, idk why `auto &proxy` is also invalid (if we use `operator[]` on proxy). i would love to find out if declaring it without the reference impacts performance, since there might be a copy of proxy when constructing the parameter
+
+- [ ] are there any guarantees about the order in which values are read or written ? eg does regi::write(A, B, C) guarantee that register A is written to before register B ? add some test cases to check the behavior.
+    - pros (if guaranteed):
+        - allows user to coalesce successive `write(A); write(B); write(C);` (which guarantees A before B before C) calls into a single `write(A, B, C);`
+    - cons: 
+    - pros (if not guaranteed):
+        - forces users to use successive `write()` calls, which more clearly states the intent
+    - it gets tricky if we have `write(AA, AB, B)` where `AA, AB` are part of the same register `A`, and `B` is a separate register. ideally, `write()` will perform a single write to register `A` with the contents of `AA, AB`. but what about the ordering of writes to `A` and `B` ?
+        - i think the best solution would be to write the registers in the order in which any of their bit_ranges appears in the list. this would imply `A` is guaranteed to be written before `B`, in the example. same with `write(AB, AA, B)` and `write(AB, B, AA)` and `write(AA, B, AB)`. but for `write(B, AA, AB)`, `B` would be written before `A`
+
+<!---->
+<!-- #### for specifying a bit range's bits -->
+<!-- gives the same structure: -->
+<!-- Field<"label", {5_msb, 3_lsb}> -->
+<!-- Field<"label", {3_lsb, 5_msb}> -->
+<!---->
+<!-- infers that the field is 1 bit wide at bit 3 -->
+<!-- Field<"label", {3_lsb}> -->
+<!-- Field<"label", {3_msb}> -->
+<!---->
+<!-- specify with bit and width format -->
+<!-- Field<"label", {3_lsb, 2_w}> // 2 bits starting at bit 3 ie [4:3] inclusive -->
+<!-- Field<"label", {3_msb, 2_w}> // 2 bits ending at bit 3, ie [3:2] inclusive -->
+<!---->
+<!-- and for all of the above examples, the order of arguments can be any, since -->
+<!---->
+<!-- maybe call it FieldAddress type ? or RangeAddress -->
+<!---->
+<!-- ##### implement access policy for fields -->
+<!---->
+<!-- maybe call it Device instead of RegisterGroup -->
+<!---->
+<!-- RegisterField -->
+<!-- Register -->
+<!-- RegisterGroup -->
+<!---->
+<!-- Field -->
+<!-- Register -->
+<!-- Group -->
+<!---->
+<!-- Range -->
+<!-- Register -->
+<!-- Device -->
+<!---->
+<!-- Range - group of contiguous bits in a single register -->
+<!-- Register - group of Ranges all within a single register, and an address for that Register -->
+<!-- Block - group of Registers accessible on the same bus -->
+<!---->
+<!-- labeled -->
+<!---->
+<!-- FieldAssignment (instead of write spec) -->
