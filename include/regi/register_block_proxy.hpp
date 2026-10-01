@@ -19,10 +19,6 @@ template <typename ReadRequest> struct register_block_proxy
     // we maintain a tuple<> of register values with their corresponding
     // storage types. then, upon accessing a particular bit range by label, we
     // return a bit_range_proxy referecning the element of the tuple<>
-    // TODO: this syntax is a lil weird; see if we can write it more cleanly.
-    // the issue is that the read request organizes the storage types as a
-    // tmcpp::list<> but we want to use it as a tuple<> here, so hence the
-    // rename<>, which is kinda ugly
     ReadRequest::register_storage_types_tuple register_values;
 
     // returns a bit range proxy referencing the register value stored in this

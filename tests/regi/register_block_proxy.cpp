@@ -9,7 +9,7 @@ TEST(register_block_proxy, can_assign_to_single_bit_range)
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
     using R = regi::register_description<"R", std::uint8_t, 0x5u, X>;
 
     using bus = null_bus<R::storage_type, int>;
@@ -47,8 +47,8 @@ TEST(register_block_proxy,
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 6, 4>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
     using R = regi::register_description<"R", std::uint8_t, 0x5u, X, Y>;
 
     using bus = null_bus<R::storage_type, int>;
@@ -73,10 +73,10 @@ TEST(register_block_proxy,
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 6, 4>;
-    using W = regi::bit_range<"W", std::uint8_t, 5, 2>;
-    using Z = regi::bit_range<"Z", std::uint8_t, 7>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
+    using W = regi::Range<"W", std::uint8_t, 5, 2>;
+    using Z = regi::Range<"Z", std::uint8_t, 7>;
     using R1 = regi::register_description<"R1", std::uint8_t, 0x5u, X, Y>;
     using R2 = regi::register_description<"R2", std::uint8_t, 0x5u, Z, W>;
 
@@ -115,7 +115,7 @@ TEST(register_block_proxy, supports_scoped_enum_as_bit_range_storage_type)
         fourth
     };
 
-    using X = regi::bit_range<"X", E, 3, 1>;
+    using X = regi::Range<"X", E, 3, 1>;
     using R = regi::register_description<"R", std::uint8_t, 0x5u, X>;
 
     using bus = null_bus<R::storage_type, int>;

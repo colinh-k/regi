@@ -44,9 +44,9 @@ TEST(bit_range, make_contiguous_bit_mask_full_range)
 TEST(bit_range, bit_range_mask)
 {
     // test out some arbitrary combinations
-    using A = regi::bit_range<"A", std::uint8_t, 5, 3>;
-    using B = regi::bit_range<"B", std::uint8_t, 7, 0>;
-    using C = regi::bit_range<"C", std::uint16_t, 15, 1>;
+    using A = regi::Range<"A", std::uint8_t, 5, 3>;
+    using B = regi::Range<"B", std::uint8_t, 7, 0>;
+    using C = regi::Range<"C", std::uint16_t, 15, 1>;
 
     // the mask should should be the same type as the register storage type
     // whenever its needed, so they can be operated on together without further
@@ -61,8 +61,8 @@ TEST(register_description,
 {
     // the range [MSB,LSB] is relative to the register's storage type, which is
     // decided later when computing the mask
-    using A = regi::bit_range<"A", std::uint8_t, 27, 20>;
-    using B = regi::bit_range<"B", std::uint8_t, 13, 6>;
+    using A = regi::Range<"A", std::uint8_t, 27, 20>;
+    using B = regi::Range<"B", std::uint8_t, 13, 6>;
     using register_storage_type = std::uint32_t;
 
     static_assert(A::mask<register_storage_type> == 0xFF00000);
@@ -71,7 +71,7 @@ TEST(register_description,
 
 TEST(bit_range, get_simple)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 5, 3>;
+    using A = regi::Range<"A", std::uint8_t, 5, 3>;
     constexpr auto value1 = std::uint8_t{ 0b1111'1111 };
     constexpr auto value2 = std::uint8_t{ 0b0000'0000 };
     constexpr auto value3 = std::uint8_t{ 0b0011'1000 };
@@ -88,7 +88,7 @@ TEST(bit_range, get_simple)
 // TODO: test for idempotency
 TEST(bit_range, set_simple)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 6, 2>;
+    using A = regi::Range<"A", std::uint8_t, 6, 2>;
 
     auto target1 = std::uint8_t{ 0b1111'1111 };
     const auto value1 = std::uint8_t{ 0b0000'0000 };
@@ -116,7 +116,7 @@ TEST(bit_range, set_where_range_is_smaller_than_container)
     // this checks that erroneous narrowing conversions are not performed
     // (which was a previous bug)
 
-    using A = regi::bit_range<"A", std::uint8_t, 15, 8>;
+    using A = regi::Range<"A", std::uint8_t, 15, 8>;
     auto target = std::uint16_t{ 0 };
     constexpr auto value = A::storage_type{ 0xFF };
 
@@ -127,7 +127,7 @@ TEST(bit_range, set_where_range_is_smaller_than_container)
 TEST(bit_range, lsb_defaults_to_msb)
 {
     // if we only specify MSB, then the range is a single bit, ie [MSB,MSB]
-    using A = regi::bit_range<"A", std::uint32_t, 17>;
+    using A = regi::Range<"A", std::uint32_t, 17>;
     static_assert(A::mask<A::storage_type> == (1 << 17));
 }
 
@@ -157,7 +157,7 @@ TEST(bit_range, allows_scoped_enum_as_storage_type)
         Z
     };
 
-    using A = regi::bit_range<"A", E, 8, 7>;
+    using A = regi::Range<"A", E, 8, 7>;
     // just use A arbitarily so it gets instantiated and all its static_asserts
     // are evaluated
     [[maybe_unused]] auto a = A{};
@@ -185,7 +185,7 @@ TEST(bit_range, get_with_scoped_enum_storage_type)
         Z
     };
 
-    using A = regi::bit_range<"A", E, 8, 7>;
+    using A = regi::Range<"A", E, 8, 7>;
 
     ASSERT_EQ(A::get(0xFE'7Fu), E::W);
     ASSERT_EQ(A::get(0xFE'FFu), E::X);
@@ -203,7 +203,7 @@ TEST(bit_range, set_with_scoped_enum_storage_type)
         Z
     };
 
-    using A = regi::bit_range<"A", E, 8, 7>;
+    using A = regi::Range<"A", E, 8, 7>;
     using RegisterStorageType = std::uint16_t;
 
     auto target = RegisterStorageType{ 0xFE'7F };
@@ -255,7 +255,7 @@ TEST(bit_range, set_and_get_with_scoped_enum_storage_type)
         Z
     };
 
-    using A = regi::bit_range<"A", E, 8, 7>;
+    using A = regi::Range<"A", E, 8, 7>;
     using RegisterStorageType = std::uint16_t;
 
     auto target = RegisterStorageType{ 0xFE'7F };
@@ -267,7 +267,7 @@ TEST(bit_range, set_and_get_with_scoped_enum_storage_type)
 
 TEST(bit_range, set_ignores_bits_outside_bit_range)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 2, 1>;
+    using A = regi::Range<"A", std::uint8_t, 2, 1>;
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };

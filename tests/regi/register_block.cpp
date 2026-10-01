@@ -14,8 +14,8 @@
 
 TEST(register_block, find_bit_range_by_label)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 7, 6>;
-    using B = regi::bit_range<"B", std::uint8_t, 5, 1>;
+    using A = regi::Range<"A", std::uint8_t, 7, 6>;
+    using B = regi::Range<"B", std::uint8_t, 5, 1>;
     using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
     using RB = regi::register_block<bus, R>;
@@ -35,8 +35,8 @@ TEST(register_block, build_a_read_request_with_operator_call)
 {
     using namespace regi::literals;
 
-    using A = regi::bit_range<"A", std::uint8_t, 7, 6>;
-    using B = regi::bit_range<"B", std::uint8_t, 5, 1>;
+    using A = regi::Range<"A", std::uint8_t, 7, 6>;
+    using B = regi::Range<"B", std::uint8_t, 5, 1>;
     using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
     using RB = regi::register_block<bus, R>;
@@ -54,10 +54,10 @@ TEST(register_block,
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 6, 4>;
-    using W = regi::bit_range<"W", std::uint8_t, 5, 2>;
-    using Z = regi::bit_range<"Z", std::uint8_t, 7>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
+    using W = regi::Range<"W", std::uint8_t, 5, 2>;
+    using Z = regi::Range<"Z", std::uint8_t, 7>;
     using R1 = regi::register_description<"R1", std::uint8_t, 0x5u, X, Y>;
     using R2 = regi::register_description<"R2", std::uint8_t, 0x5u, Z, W>;
 
@@ -82,10 +82,10 @@ TEST(register_block, operator_call_with_runtime_values)
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 6, 4>;
-    using W = regi::bit_range<"W", std::uint8_t, 5, 2>;
-    using Z = regi::bit_range<"Z", std::uint8_t, 7>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
+    using W = regi::Range<"W", std::uint8_t, 5, 2>;
+    using Z = regi::Range<"Z", std::uint8_t, 7>;
     using R1 = regi::register_description<"R1", std::uint8_t, 0x5u, X, Y>;
     using R2 = regi::register_description<"R2", std::uint8_t, 0x5u, Z, W>;
 

@@ -9,7 +9,7 @@ TEST(write, single_bit_range_in_single_register)
 {
     using namespace regi::literals;
 
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
     using R = regi::register_description<"R", std::uint8_t, 0x5u, X>;
 
     using bus = mock_bus<R::storage_type, int, 11>;
@@ -27,10 +27,10 @@ TEST(write, multiple_bit_ranges_in_multiple_registers)
 {
     using namespace regi::literals;
 
-    using W = regi::bit_range<"W", std::uint8_t, 9, 7>;
-    using X = regi::bit_range<"X", std::uint8_t, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 15, 10>;
-    using Z = regi::bit_range<"Z", std::uint8_t, 4, 0>;
+    using W = regi::Range<"W", std::uint8_t, 9, 7>;
+    using X = regi::Range<"X", std::uint8_t, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 15, 10>;
+    using Z = regi::Range<"Z", std::uint8_t, 4, 0>;
     using R1 = regi::register_description<"R1", std::uint16_t, 0x5u, W, X>;
     using R2 = regi::register_description<"R2", std::uint16_t, 0x7u, Z, Y>;
     using R3 = regi::register_description<"R3", std::uint16_t, 0x2u>;
@@ -67,10 +67,10 @@ TEST(write, multiple_bit_ranges_with_enum_storage_type_in_multiple_registers)
         violet
     };
 
-    using W = regi::bit_range<"W", std::uint8_t, 9, 7>;
-    using X = regi::bit_range<"X", E, 3, 1>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 15, 10>;
-    using Z = regi::bit_range<"Z", E, 4, 2>;
+    using W = regi::Range<"W", std::uint8_t, 9, 7>;
+    using X = regi::Range<"X", E, 3, 1>;
+    using Y = regi::Range<"Y", std::uint8_t, 15, 10>;
+    using Z = regi::Range<"Z", E, 4, 2>;
     using R1 = regi::register_description<"R1", std::uint16_t, 0x5u, W, X>;
     using R2 = regi::register_description<"R2", std::uint16_t, 0x7u, Z, Y>;
     using R3 = regi::register_description<"R3", std::uint16_t, 0x2u>;

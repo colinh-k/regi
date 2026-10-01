@@ -34,7 +34,7 @@ template <tmcpp::consteval_string Label,
           std::unsigned_integral auto Address,
           typename... BitRanges>
 struct register_description
-    : bit_range<Label,
+    : Range<Label,
                 StorageType,
                 std::numeric_limits<StorageType>::digits - 1,
                 0>

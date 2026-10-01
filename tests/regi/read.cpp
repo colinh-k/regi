@@ -40,8 +40,8 @@ TEST(read, read_two_separate_bit_ragnes)
     constexpr auto address = 5u;
     simple_bus::data.at(address) = 0b0011'1010;
 
-    using X = regi::bit_range<"X", std::uint8_t, 5, 3>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 2, 1>;
+    using X = regi::Range<"X", std::uint8_t, 5, 3>;
+    using Y = regi::Range<"Y", std::uint8_t, 2, 1>;
 
     using R = regi::register_description<"R", std::uint8_t, address, X, Y>;
     using B = regi::register_block<simple_bus, R>;
@@ -65,8 +65,8 @@ TEST(read, read_two_separate_bit_ragnes_with_operator_call)
     constexpr auto address = 5u;
     simple_bus::data.at(address) = 0b0011'1010;
 
-    using X = regi::bit_range<"X", std::uint8_t, 5, 3>;
-    using Y = regi::bit_range<"Y", std::uint8_t, 2, 1>;
+    using X = regi::Range<"X", std::uint8_t, 5, 3>;
+    using Y = regi::Range<"Y", std::uint8_t, 2, 1>;
 
     using R = regi::register_description<"R", std::uint8_t, address, X, Y>;
     using B = regi::register_block<simple_bus, R>;

@@ -7,7 +7,7 @@
 
 TEST(bit_range_proxy, implicitly_converts_to_bit_range_storage_type)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 2, 1>;
+    using A = regi::Range<"A", std::uint8_t, 2, 1>;
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
@@ -28,7 +28,7 @@ TEST(bit_range_proxy, implicitly_converts_to_bit_range_storage_type)
 
 TEST(bit_range_proxy, assignment)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 2, 1>;
+    using A = regi::Range<"A", std::uint8_t, 2, 1>;
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
@@ -51,7 +51,7 @@ TEST(bit_range_proxy, assignment)
 
 TEST(bit_range_proxy, assignment_ignores_bits_outside_bit_range)
 {
-    using A = regi::bit_range<"A", std::uint8_t, 2, 1>;
+    using A = regi::Range<"A", std::uint8_t, 2, 1>;
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
@@ -82,7 +82,7 @@ TEST(bit_range_proxy, assignment_with_scoped_enum_storage_type)
         Z
     };
 
-    using A = regi::bit_range<"A", E, 2, 1>;
+    using A = regi::Range<"A", E, 2, 1>;
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };

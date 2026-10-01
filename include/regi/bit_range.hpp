@@ -27,25 +27,7 @@ make_contiguous_bit_mask() -> StorageType
                   "of bits in the underlying storage type");
     static_assert(MSB >= LSB, "MSB and LSB must define a non-empty range");
 
-#if 1
-    // TODO: i think this could be simplified to ((T{1} << (MSB - LSB)) - 1)
     return ((StorageType{ 1 } << (MSB - LSB + 1)) - 1) << LSB;
-#else
-    // algorithm explanation:
-    // consider an invocation with T=uint8_t, MSB=3, LSB=1
-    // (1) 0b1111'1111 [all bits mask]
-    // (2) 0b0000'0111 [right shift by (8-3=5)]
-    // (3) 0b0000'1110 [left shift by LSB=1]
-    // done
-
-    const auto n_set_bits = MSB - LSB + 1;
-    const auto n_unset_bits
-        = std::numeric_limits<StorageType>::digits - n_set_bits;
-    const auto all_bits_mask = std::numeric_limits<StorageType>::max();
-    const auto lower_n_bits_mask = all_bits_mask >> n_unset_bits;
-    const auto final_mask = lower_n_bits_mask << LSB;
-    return final_mask;
-#endif
 }
 
 // handles converting an enum into its underlying type; otherwise returns the
@@ -95,7 +77,7 @@ template <tmcpp::consteval_string Label,
           concepts::bit_range_storage StorageType,
           std::size_t MSB,
           std::size_t LSB = MSB>
-struct bit_range
+struct Range
 {
     static constexpr auto label = Label;
 
