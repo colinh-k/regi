@@ -6,7 +6,7 @@
 #include <tuple>
 #include <utility>
 
-#include "regi/bit_range.hpp"
+#include "regi/Range.hpp"
 #include "regi/concepts.hpp"
 
 #include "tmcpp/tmcpp.hpp"

@@ -20,17 +20,17 @@ target_sources(regi.regi
         FILE_SET
         HEADERS
         FILES
-            regi/bit_range_proxy.hpp
-            regi/bit_range.hpp
+            regi/RangeProxy.hpp
+            regi/Range.hpp
             regi/concepts.hpp
-            regi/read_request.hpp
+            regi/ReadRequest.hpp
             regi/read.hpp
             regi/regi.hpp
-            regi/register_block_proxy.hpp
-            regi/register_block.hpp
-            regi/register.hpp
+            regi/BlockProxy.hpp
+            regi/Block.hpp
+            regi/Register.hpp
             regi/write.hpp
-            regi/write_request.hpp
+            regi/WriteRequest.hpp
             regi/identifier.hpp
         BASE_DIRS
 )

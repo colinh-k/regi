@@ -2,7 +2,7 @@
 
 #include <tuple>
 
-#include "regi/register_block_proxy.hpp"
+#include "regi/BlockProxy.hpp"
 
 namespace regi
 {

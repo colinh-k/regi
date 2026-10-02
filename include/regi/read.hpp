@@ -3,8 +3,8 @@
 #include <expected>
 #include <optional>
 
-#include "regi/read_request.hpp"
-#include "regi/register_block_proxy.hpp"
+#include "regi/ReadRequest.hpp"
+#include "regi/BlockProxy.hpp"
 
 #include "tmcpp/tmcpp.hpp"
 
