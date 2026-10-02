@@ -11,7 +11,7 @@ namespace regi
 // register_block_proxy under-the-hood
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 using write_request
-    = BlockProxy<read_request<RegisterBlock, Labels...>>;
+    = BlockProxy<ReadRequest<RegisterBlock, Labels...>>;
 
 };  // namespace regi
 

@@ -63,7 +63,7 @@ evaluate_expecteds(const std::expected<Ts, E>... expecteds)
 // bus
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 [[nodiscard]] auto
-read(read_request<RegisterBlock, Labels...>)
+read(ReadRequest<RegisterBlock, Labels...>)
 {
     static_assert(sizeof...(Labels) > 0,
                   "at least 1 label is required to perform a read");
@@ -75,7 +75,7 @@ read(read_request<RegisterBlock, Labels...>)
     // from register "R"_L, and we should issue a single read on the bus for
     // that register
 
-    using request_type = read_request<RegisterBlock, Labels...>;
+    using request_type = ReadRequest<RegisterBlock, Labels...>;
 
     return evaluate_expecteds(read_single<RegisterBlock, Labels>()...)
         .transform(

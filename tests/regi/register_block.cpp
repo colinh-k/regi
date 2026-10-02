@@ -43,7 +43,7 @@ TEST(register_block, build_a_read_request_with_operator_call)
 
     static constexpr auto rb = RB{};
 
-    const auto expected = regi::read_request<RB, "A", "B">{};
+    const auto expected = regi::ReadRequest<RB, "A", "B">{};
     const auto actual = rb("A"_i, "B"_i);
 
     static_assert(std::is_same_v<decltype(expected), decltype(actual)>);

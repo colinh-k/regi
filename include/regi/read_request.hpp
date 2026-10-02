@@ -19,7 +19,7 @@ namespace regi
 // unique
 // TODO: check each label exists in the block
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
-struct read_request
+struct ReadRequest
 {
     // helpers
     // yields the register

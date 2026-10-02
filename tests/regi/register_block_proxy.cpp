@@ -15,7 +15,7 @@ TEST(register_block_proxy, can_assign_to_single_bit_range)
     using bus = null_bus<R::storage_type, int>;
     using B = regi::Block<bus, R>;
 
-    using request_type = regi::read_request<B, "X">;
+    using request_type = regi::ReadRequest<B, "X">;
     using proxy_type = regi::BlockProxy<request_type>;
 
     auto proxy = proxy_type{};
@@ -54,7 +54,7 @@ TEST(register_block_proxy,
     using bus = null_bus<R::storage_type, int>;
     using B = regi::Block<bus, R>;
 
-    using request_type = regi::read_request<B, "Y", "X">;
+    using request_type = regi::ReadRequest<B, "Y", "X">;
     using proxy_type = regi::BlockProxy<request_type>;
 
     auto proxy = proxy_type{};
@@ -83,7 +83,7 @@ TEST(register_block_proxy,
     using bus = null_bus<std::uint8_t, int>;
     using B = regi::Block<bus, R1, R2>;
 
-    using request_type = regi::read_request<B, "Y", "W", "X", "Z">;
+    using request_type = regi::ReadRequest<B, "Y", "W", "X", "Z">;
     using proxy_type = regi::BlockProxy<request_type>;
 
     auto proxy = proxy_type{};

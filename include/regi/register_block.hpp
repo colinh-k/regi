@@ -94,7 +94,7 @@ struct Block
         // error messages ? like if we pass multiple labels (which would be a
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
-        return read_request<Block, Labels...>{};
+        return ReadRequest<Block, Labels...>{};
     }
 
     // build a register block proxy using the given values. usually
@@ -123,7 +123,7 @@ struct Block
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
 
-        using request = read_request<Block, Labels...>;
+        using request = ReadRequest<Block, Labels...>;
         auto proxy = BlockProxy<request>{};
 
         // some fold-expression magic to insert all the values into the proxy

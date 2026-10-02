@@ -12,14 +12,14 @@
 namespace regi
 {
 
-template <typename ReadRequest> struct BlockProxy
+template <typename ReadRequestT> struct BlockProxy
 {
-    using block_type = typename ReadRequest::block_type;
+    using block_type = typename ReadRequestT::block_type;
 
     // we maintain a tuple<> of register values with their corresponding
     // storage types. then, upon accessing a particular bit range by label, we
     // return a bit_range_proxy referecning the element of the tuple<>
-    ReadRequest::register_storage_types_tuple register_values;
+    ReadRequestT::register_storage_types_tuple register_values;
 
     // returns a bit range proxy referencing the register value stored in this
     // proxy for the given bit range label
@@ -51,7 +51,7 @@ template <typename ReadRequest> struct BlockProxy
         // but overall ok
         using index = tmcpp::find_index_if<
             typename block_type::template register_has_label_equal_to<Label>,
-            typename ReadRequest::registers>;
+            typename ReadRequestT::registers>;
 
         // TODO: this if constexpr block could probably be refactored as just
         // an assert
@@ -63,7 +63,7 @@ template <typename ReadRequest> struct BlockProxy
         else
         {
             using register_type =
-                typename ReadRequest::registers::template at<index::value>;
+                typename ReadRequestT::registers::template at<index::value>;
             using bit_range_type =
                 typename register_type::template find_bit_range_by_label<
                     Label>;
@@ -81,7 +81,7 @@ template <typename ReadRequest> struct BlockProxy
     {
         using index = tmcpp::find_index_if<
             typename block_type::template register_has_label_equal_to<Label>,
-            typename ReadRequest::registers>;
+            typename ReadRequestT::registers>;
 
         if constexpr (std::is_same_v<index, tmcpp::not_found>)
         {
@@ -91,7 +91,7 @@ template <typename ReadRequest> struct BlockProxy
         else
         {
             using register_type =
-                typename ReadRequest::registers::template at<index::value>;
+                typename ReadRequestT::registers::template at<index::value>;
             using bit_range_type =
                 typename register_type::template find_bit_range_by_label<
                     Label>;

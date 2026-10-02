@@ -62,7 +62,7 @@ evaluate_expecteds(const std::expected<Ts, E>... expecteds)
 // error message, so that might be better, but requires is cooler imo
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 [[nodiscard]] auto
-write(BlockProxy<read_request<RegisterBlock, Labels...>> proxy)
+write(BlockProxy<ReadRequest<RegisterBlock, Labels...>> proxy)
 {
     static_assert(sizeof...(Labels) > 0,
                   "at least 1 label is required to perform a write");

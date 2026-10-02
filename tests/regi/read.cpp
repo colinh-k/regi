@@ -46,7 +46,7 @@ TEST(read, read_two_separate_bit_ragnes)
     using R = regi::Register<"R", std::uint8_t, address, X, Y>;
     using B = regi::Block<simple_bus, R>;
 
-    using Q = regi::read_request<B, "X", "Y">;
+    using Q = regi::ReadRequest<B, "X", "Y">;
     auto actual = regi::read(Q{});
 
     ASSERT_TRUE(actual.has_value());
