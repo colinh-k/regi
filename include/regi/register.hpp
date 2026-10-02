@@ -44,7 +44,7 @@ struct Register : Range<Label,
 
     // include this register in the list of bit ranges governed by this
     // register
-    using bit_ranges = tmcpp::list<Register, RangeTypes...>;
+    using range_types = tmcpp::list<Register, RangeTypes...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
@@ -73,7 +73,7 @@ struct Register : Range<Label,
         Typelist::size
         == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
     static_assert(
-        types_are_unique_by_label<bit_ranges>::value,
+        types_are_unique_by_label<range_types>::value,
         "all bit ranges within this register must have unique labels");
 
     template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
@@ -87,7 +87,7 @@ struct Register : Range<Label,
     // exists
     template <tmcpp::consteval_string BitRangeLabel>
     using find_bit_range_by_label
-        = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, bit_ranges>;
+        = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, range_types>;
 };
 
 };  // namespace regi

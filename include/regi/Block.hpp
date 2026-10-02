@@ -1,9 +1,9 @@
 #pragma once
 
+#include "regi/BlockProxy.hpp"
+#include "regi/ReadRequest.hpp"
 #include "regi/concepts.hpp"
 #include "regi/identifier.hpp"
-#include "regi/ReadRequest.hpp"
-#include "regi/BlockProxy.hpp"
 
 #include <type_traits>
 
@@ -25,21 +25,22 @@ namespace regi
 
 // a collection of registers all belonging to the same block, ie the same
 // peripheral, accessible on the same bus interface
-template <typename Bus, typename... RegisterDescriptions>
-    requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
+template <typename BusType, typename... RegisterTypes>
+    requires(concepts::register_bus<BusType, RegisterTypes> and ...)
 struct Block
 {
-    using bus_type = Bus;
-    using registers = tmcpp::list<RegisterDescriptions...>;
+    using bus_type = BusType;
+    using register_types = tmcpp::list<RegisterTypes...>;
 
     template <tmcpp::consteval_string BitRangeLabel>
     struct register_has_label_equal_to
     {
         // invokable template metafunction; takes a register type and returns
         // true if that register contains the outer label template param
-        template <typename Register>
+        template <typename RegisterType>
         using invoke = std::bool_constant<not std::is_same_v<
-            typename Register::template find_bit_range_by_label<BitRangeLabel>,
+            typename RegisterType::template find_bit_range_by_label<
+                BitRangeLabel>,
             tmcpp::not_found>>;
     };
 
@@ -51,7 +52,7 @@ struct Block
     template <tmcpp::consteval_string BitRangeLabel>
     using find_bit_range_by_label = decltype([](){
         // first find the registers which contain the given label (might be multiple, which is a user error)
-        using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, registers>;
+        using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, register_types>;
 
         if constexpr (found_registers::size > 1) {
             // static_assert(found_registers::size > 1, "multiple bit ranges have the same label in this block; bit range labels must be unique within blocks");
@@ -68,7 +69,7 @@ struct Block
     template <tmcpp::consteval_string BitRangeLabel>
     using find_register_by_label = decltype([](){
         // first find the registers which contain the given label (might be multiple, which is a user error)
-        using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, registers>;
+        using found_registers = tmcpp::filter<register_has_label_equal_to<BitRangeLabel>, register_types>;
 
         if constexpr (found_registers::size > 1) {
             // static_assert(found_registers::size > 1, "multiple registers in this block contain the same label; labels must be unique across all registers and bit ranges in this block");
@@ -84,7 +85,7 @@ struct Block
     }());
 
     template <tmcpp::consteval_string... Labels>
-    constexpr auto
+    [[nodiscard]] constexpr auto
     operator()(identifier<Labels>...) const
     {
         static_assert(sizeof...(Labels) > 0,
@@ -109,13 +110,19 @@ struct Block
     // write_request without using operator()
     // perhaps make_write_request() can take in pairs of Label-Value instead of
     // requiring the user to use the udl, which is a bit cumbersome
+    //
+    // TODO: find some way to emit a nice error when the user passes labels AND
+    // labels-with-values to operator(). i think currently the compiler will
+    // fail with a poor quality message, and the user might get confused whats
+    // wrong. it only makes sense to pass just labels (which invokes the other
+    // overload) or labels-with-values (this overload), but not mixing both
     template <tmcpp::consteval_string... Labels,
               concepts::bit_range_storage... ValueTypes>
     [[nodiscard]] constexpr auto
     operator()(
         identifier_with_value<Labels, ValueTypes>... value_containers) const
     {
-        static_assert(sizeof...(Labels) > 0,
+        static_assert(sizeof...(value_containers) > 0,
                       "creating a write request requires at least one label");
 
         // TODO: should we perform some checks here so the user gets nicer
@@ -123,8 +130,8 @@ struct Block
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
 
-        using request = ReadRequest<Block, Labels...>;
-        auto proxy = BlockProxy<request>{};
+        using request_type = ReadRequest<Block, Labels...>;
+        auto proxy = BlockProxy<request_type>{};
 
         // some fold-expression magic to insert all the values into the proxy
         const auto assign_to_proxy
@@ -132,11 +139,10 @@ struct Block
                        concepts::bit_range_storage ValueType>(
                   identifier_with_value<Label, ValueType> &value_container)
         {
-            using bit_range_type = find_bit_range_by_label<Label>;
-            using bit_range_storage_type =
-                typename bit_range_type::storage_type;
+            using range_type = find_bit_range_by_label<Label>;
+            using range_storage_type = typename range_type::storage_type;
             proxy[identifier<Label>{}]
-                = static_cast<bit_range_storage_type>(value_container.value);
+                = static_cast<range_storage_type>(value_container.value);
         };
 
         (assign_to_proxy(value_containers), ...);
