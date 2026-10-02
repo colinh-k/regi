@@ -81,7 +81,7 @@ read(read_request<RegisterBlock, Labels...>)
         .transform(
             [](const auto register_values_tuple)
             {
-                return register_block_proxy<request_type>{
+                return BlockProxy<request_type>{
                     register_values_tuple
                 };
             });

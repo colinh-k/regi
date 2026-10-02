@@ -124,7 +124,7 @@ struct Block
         // those checks happen in read_request<>
 
         using request = read_request<Block, Labels...>;
-        auto proxy = register_block_proxy<request>{};
+        auto proxy = BlockProxy<request>{};
 
         // some fold-expression magic to insert all the values into the proxy
         const auto assign_to_proxy

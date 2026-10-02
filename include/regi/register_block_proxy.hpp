@@ -12,7 +12,7 @@
 namespace regi
 {
 
-template <typename ReadRequest> struct register_block_proxy
+template <typename ReadRequest> struct BlockProxy
 {
     using block_type = typename ReadRequest::block_type;
 
