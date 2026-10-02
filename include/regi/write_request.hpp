@@ -10,7 +10,7 @@ namespace regi
 // for semantic consistency, we define a write_request to be a
 // register_block_proxy under-the-hood
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
-using write_request
+using WriteRequest
     = BlockProxy<ReadRequest<RegisterBlock, Labels...>>;
 
 };  // namespace regi

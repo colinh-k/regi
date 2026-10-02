@@ -14,7 +14,7 @@ TEST(write_request, simple)
     using bus = null_bus<R::storage_type, int>;
     using B = regi::Block<bus, R>;
 
-    using request_type = regi::write_request<B, "X">;
+    using request_type = regi::WriteRequest<B, "X">;
 
     auto request = request_type{};
     request["X"_i] = 0b101;
