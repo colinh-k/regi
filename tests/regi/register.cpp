@@ -17,7 +17,7 @@ TEST(register_description, find_bit_range_by_label_one_bit_range)
     // lookup fails for bit ranges that do not exist in those containers
 
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
-    using R = regi::register_description<"R", std::uint32_t, 9u, A>;
+    using R = regi::Register<"R", std::uint32_t, 9u, A>;
 
     using R_A = R::find_bit_range_by_label<"A">;
     static_assert(std::is_same_v<R_A, A>);
@@ -27,7 +27,7 @@ TEST(register_description, find_bit_range_by_label_two_bit_ranges)
 {
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R", std::uint32_t, 9u, A, B>;
+    using R = regi::Register<"R", std::uint32_t, 9u, A, B>;
 
     using R_A = R::find_bit_range_by_label<"A">;
     static_assert(std::is_same_v<R_A, A>);
@@ -40,7 +40,7 @@ TEST(register_description, find_bit_range_by_label_that_does_not_exist)
 {
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R", std::uint32_t, 9u, A, B>;
+    using R = regi::Register<"R", std::uint32_t, 9u, A, B>;
 
     // "C" does not exist
     using R_C = R::find_bit_range_by_label<"C">;
@@ -51,7 +51,7 @@ TEST(register_description, find_bit_range_by_label_returns_self)
 {
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R", std::uint32_t, 9u, A, B>;
+    using R = regi::Register<"R", std::uint32_t, 9u, A, B>;
 
     // since a register_description is also a bit_range, we can find R by
     // querying R
@@ -83,7 +83,7 @@ TEST(register_description, find_bit_range_by_label_finds_nested_bit_range)
 
 TEST(register_description, allow_zero_bit_ranges)
 {
-    using R = regi::register_description<"R", std::uint16_t, 0x67u>;
+    using R = regi::Register<"R", std::uint16_t, 0x67u>;
     // arbitrarily use the type so all its internal static_asserts() are
     // evaluated
     static_assert(R::address == 0x67u);

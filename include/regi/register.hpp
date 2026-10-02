@@ -33,7 +33,7 @@ template <tmcpp::consteval_string Label,
           concepts::register_storage StorageType,
           std::unsigned_integral auto Address,
           typename... BitRanges>
-struct register_description
+struct Register
     : Range<Label,
                 StorageType,
                 std::numeric_limits<StorageType>::digits - 1,
@@ -45,7 +45,7 @@ struct register_description
 
     // include this register in the list of bit ranges governed by this
     // register
-    using bit_ranges = tmcpp::list<register_description, BitRanges...>;
+    using bit_ranges = tmcpp::list<Register, BitRanges...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found

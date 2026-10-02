@@ -16,7 +16,7 @@ TEST(register_block, find_bit_range_by_label)
 {
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
+    using R = regi::Register<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
     using RB = regi::register_block<bus, R>;
 
@@ -37,7 +37,7 @@ TEST(register_block, build_a_read_request_with_operator_call)
 
     using A = regi::Range<"A", std::uint8_t, 7, 6>;
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::register_description<"R", std::uint8_t, 9u, A, B>;
+    using R = regi::Register<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
     using RB = regi::register_block<bus, R>;
 
@@ -58,8 +58,8 @@ TEST(register_block,
     using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
     using W = regi::Range<"W", std::uint8_t, 5, 2>;
     using Z = regi::Range<"Z", std::uint8_t, 7>;
-    using R1 = regi::register_description<"R1", std::uint8_t, 0x5u, X, Y>;
-    using R2 = regi::register_description<"R2", std::uint8_t, 0x5u, Z, W>;
+    using R1 = regi::Register<"R1", std::uint8_t, 0x5u, X, Y>;
+    using R2 = regi::Register<"R2", std::uint8_t, 0x5u, Z, W>;
 
     using bus = null_bus<std::uint8_t, int>;
     using B = regi::register_block<bus, R1, R2>;
@@ -86,8 +86,8 @@ TEST(register_block, operator_call_with_runtime_values)
     using Y = regi::Range<"Y", std::uint8_t, 6, 4>;
     using W = regi::Range<"W", std::uint8_t, 5, 2>;
     using Z = regi::Range<"Z", std::uint8_t, 7>;
-    using R1 = regi::register_description<"R1", std::uint8_t, 0x5u, X, Y>;
-    using R2 = regi::register_description<"R2", std::uint8_t, 0x5u, Z, W>;
+    using R1 = regi::Register<"R1", std::uint8_t, 0x5u, X, Y>;
+    using R2 = regi::Register<"R2", std::uint8_t, 0x5u, Z, W>;
 
     using bus = null_bus<std::uint8_t, int>;
     using B = regi::register_block<bus, R1, R2>;

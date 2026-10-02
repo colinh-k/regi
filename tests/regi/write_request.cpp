@@ -10,7 +10,7 @@ TEST(write_request, simple)
     using namespace regi::literals;
 
     using X = regi::Range<"X", std::uint8_t, 3, 1>;
-    using R = regi::register_description<"R", std::uint8_t, 0x67u, X>;
+    using R = regi::Register<"R", std::uint8_t, 0x67u, X>;
     using bus = null_bus<R::storage_type, int>;
     using B = regi::register_block<bus, R>;
 
