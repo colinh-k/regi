@@ -44,7 +44,7 @@ TEST(read, read_two_separate_bit_ragnes)
     using Y = regi::Range<"Y", std::uint8_t, 2, 1>;
 
     using R = regi::Register<"R", std::uint8_t, address, X, Y>;
-    using B = regi::register_block<simple_bus, R>;
+    using B = regi::Block<simple_bus, R>;
 
     using Q = regi::read_request<B, "X", "Y">;
     auto actual = regi::read(Q{});
@@ -69,7 +69,7 @@ TEST(read, read_two_separate_bit_ragnes_with_operator_call)
     using Y = regi::Range<"Y", std::uint8_t, 2, 1>;
 
     using R = regi::Register<"R", std::uint8_t, address, X, Y>;
-    using B = regi::register_block<simple_bus, R>;
+    using B = regi::Block<simple_bus, R>;
     static constexpr auto block = B{};
 
     constexpr auto request = block("Y"_i, "X"_i);

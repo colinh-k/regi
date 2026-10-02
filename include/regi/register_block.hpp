@@ -27,7 +27,7 @@ namespace regi
 // peripheral, accessible on the same bus interface
 template <typename Bus, typename... RegisterDescriptions>
     requires(concepts::register_bus<Bus, RegisterDescriptions> and ...)
-struct register_block
+struct Block
 {
     using bus_type = Bus;
     using registers = tmcpp::list<RegisterDescriptions...>;
@@ -94,7 +94,7 @@ struct register_block
         // error messages ? like if we pass multiple labels (which would be a
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
-        return read_request<register_block, Labels...>{};
+        return read_request<Block, Labels...>{};
     }
 
     // build a register block proxy using the given values. usually
@@ -123,7 +123,7 @@ struct register_block
         // redundant read), or if user passes labels that dont exist ? for now,
         // those checks happen in read_request<>
 
-        using request = read_request<register_block, Labels...>;
+        using request = read_request<Block, Labels...>;
         auto proxy = register_block_proxy<request>{};
 
         // some fold-expression magic to insert all the values into the proxy

@@ -13,7 +13,7 @@ TEST(write, single_bit_range_in_single_register)
     using R = regi::Register<"R", std::uint8_t, 0x5u, X>;
 
     using bus = mock_bus<R::storage_type, int, 11>;
-    using B = regi::register_block<bus, R>;
+    using B = regi::Block<bus, R>;
     static constexpr auto block = B{};
 
     constexpr auto request = block("X"_i = 0b101);
@@ -36,7 +36,7 @@ TEST(write, multiple_bit_ranges_in_multiple_registers)
     using R3 = regi::Register<"R3", std::uint16_t, 0x2u>;
 
     using bus = mock_bus<R1::storage_type, int, 11>;
-    using B = regi::register_block<bus, R1, R2, R3>;
+    using B = regi::Block<bus, R1, R2, R3>;
     static constexpr auto block = B{};
 
     constexpr auto request
@@ -76,7 +76,7 @@ TEST(write, multiple_bit_ranges_with_enum_storage_type_in_multiple_registers)
     using R3 = regi::Register<"R3", std::uint16_t, 0x2u>;
 
     using bus = mock_bus<R1::storage_type, int, 11>;
-    using B = regi::register_block<bus, R1, R2, R3>;
+    using B = regi::Block<bus, R1, R2, R3>;
     static constexpr auto block = B{};
 
     constexpr auto request

@@ -12,7 +12,7 @@ TEST(write_request, simple)
     using X = regi::Range<"X", std::uint8_t, 3, 1>;
     using R = regi::Register<"R", std::uint8_t, 0x67u, X>;
     using bus = null_bus<R::storage_type, int>;
-    using B = regi::register_block<bus, R>;
+    using B = regi::Block<bus, R>;
 
     using request_type = regi::write_request<B, "X">;
 

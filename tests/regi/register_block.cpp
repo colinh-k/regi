@@ -18,7 +18,7 @@ TEST(register_block, find_bit_range_by_label)
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
     using R = regi::Register<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
-    using RB = regi::register_block<bus, R>;
+    using RB = regi::Block<bus, R>;
 
     using RB_A = RB::find_bit_range_by_label<"A">;
     static_assert(std::is_same_v<RB_A, A>);
@@ -39,7 +39,7 @@ TEST(register_block, build_a_read_request_with_operator_call)
     using B = regi::Range<"B", std::uint8_t, 5, 1>;
     using R = regi::Register<"R", std::uint8_t, 9u, A, B>;
     using bus = null_bus<std::uint8_t, int>;
-    using RB = regi::register_block<bus, R>;
+    using RB = regi::Block<bus, R>;
 
     static constexpr auto rb = RB{};
 
@@ -62,7 +62,7 @@ TEST(register_block,
     using R2 = regi::Register<"R2", std::uint8_t, 0x5u, Z, W>;
 
     using bus = null_bus<std::uint8_t, int>;
-    using B = regi::register_block<bus, R1, R2>;
+    using B = regi::Block<bus, R1, R2>;
     static constexpr auto block = B{};
 
     // NOTE: proxy can be created as a constexpr variable, if we know all its
@@ -90,7 +90,7 @@ TEST(register_block, operator_call_with_runtime_values)
     using R2 = regi::Register<"R2", std::uint8_t, 0x5u, Z, W>;
 
     using bus = null_bus<std::uint8_t, int>;
-    using B = regi::register_block<bus, R1, R2>;
+    using B = regi::Block<bus, R1, R2>;
     static constexpr auto block = B{};
 
     // construct a proxy using a runtime value
