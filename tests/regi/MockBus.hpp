@@ -1,0 +1,32 @@
+#pragma once
+
+#include <array>
+#include <expected>
+
+// useful for testing. impelenmts read/write to/from a static array with given
+// fixed size
+template <typename RegisterStorageType,
+          typename ErrorType,
+          std::size_t NRegisters>
+struct MockBus
+{
+    using error_type = ErrorType;
+
+    inline static std::array<RegisterStorageType, NRegisters> data;
+
+    template <RegisterStorageType Mask>
+    static auto
+    read(auto address) -> std::expected<RegisterStorageType, error_type>
+    {
+        return data.at(address);
+    }
+
+    template <RegisterStorageType Mask>
+    static auto
+    write(auto address, auto value) -> std::expected<void, error_type>
+    {
+        data.at(address) = value;
+
+        return {};
+    }
+};

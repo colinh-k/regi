@@ -32,12 +32,11 @@ namespace regi
 template <tmcpp::consteval_string Label,
           concepts::register_storage StorageType,
           std::unsigned_integral auto Address,
-          typename... BitRanges>
-struct Register
-    : Range<Label,
-                StorageType,
-                std::numeric_limits<StorageType>::digits - 1,
-                0>
+          typename... RangeTypes>
+struct Register : Range<Label,
+                        StorageType,
+                        std::numeric_limits<StorageType>::digits - 1,
+                        0>
 {
     using storage_type = StorageType;
     using address_type = decltype(Address);
@@ -45,7 +44,7 @@ struct Register
 
     // include this register in the list of bit ranges governed by this
     // register
-    using bit_ranges = tmcpp::list<Register, BitRanges...>;
+    using bit_ranges = tmcpp::list<Register, RangeTypes...>;
 
     // TODO: in the fucntions below, there may be some redundancy, since we
     // assert at declaration that all ids are unique, so any id that is found
