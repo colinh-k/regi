@@ -98,7 +98,7 @@ template <typename ReadRequest> struct register_block_proxy
 
             auto &value = std::get<index::value>(register_values);
 
-            return bit_range_proxy<
+            return RangeProxy<
                 bit_range_type, typename register_type::storage_type>{ value };
         }
     }

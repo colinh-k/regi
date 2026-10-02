@@ -11,7 +11,7 @@ TEST(bit_range_proxy, implicitly_converts_to_bit_range_storage_type)
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
-    using Proxy = regi::bit_range_proxy<A, RegisterStorageType>;
+    using Proxy = regi::RangeProxy<A, RegisterStorageType>;
 
     auto proxy = Proxy{ register_value };
 
@@ -32,7 +32,7 @@ TEST(bit_range_proxy, assignment)
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
-    using Proxy = regi::bit_range_proxy<A, RegisterStorageType>;
+    using Proxy = regi::RangeProxy<A, RegisterStorageType>;
 
     auto proxy = Proxy{ register_value };
 
@@ -55,7 +55,7 @@ TEST(bit_range_proxy, assignment_ignores_bits_outside_bit_range)
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
-    using Proxy = regi::bit_range_proxy<A, RegisterStorageType>;
+    using Proxy = regi::RangeProxy<A, RegisterStorageType>;
 
     auto proxy = Proxy{ register_value };
 
@@ -86,7 +86,7 @@ TEST(bit_range_proxy, assignment_with_scoped_enum_storage_type)
     using RegisterStorageType = std::uint16_t;
 
     auto register_value = RegisterStorageType{ 0b0110 };
-    using Proxy = regi::bit_range_proxy<A, RegisterStorageType>;
+    using Proxy = regi::RangeProxy<A, RegisterStorageType>;
 
     auto proxy = Proxy{ register_value };
 
