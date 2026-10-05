@@ -20,6 +20,7 @@ target_sources(all-tests
         WriteRequest.cpp
         ReadRequest.cpp
         write.cpp
+        utility.cpp
 )
 target_link_libraries(all-tests
     PRIVATE

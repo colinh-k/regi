@@ -32,6 +32,7 @@ target_sources(regi.regi
             regi/write.hpp
             regi/WriteRequest.hpp
             regi/identifier.hpp
+            regi/utility.hpp
         BASE_DIRS
 )
 target_link_libraries(regi.regi

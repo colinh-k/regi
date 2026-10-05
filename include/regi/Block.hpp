@@ -7,6 +7,7 @@
 
 #include <type_traits>
 
+#include "regi/utility.hpp"
 #include "tmcpp/algorithm.hpp"
 #include "tmcpp/consteval_string.hpp"
 #include "tmcpp/tmcpp.hpp"
@@ -36,8 +37,14 @@ struct Block
     // TODO: itll take more thought, but itd be cleaner to just derive this
     // type where it is needed, perhaps using tmcpp::transform on
     // register_types
+    // NOTE: this is a list of lists of Range types
     using range_types = tmcpp::list<typename RegisterTypes::range_types...>;
 
+    // NOTE: invariant: the labels of all ranges within this block must be
+    // unique, even across different registers
+    // TODO: perform a check that the invariant holds before proceeding
+
+#if 0
     template <tmcpp::consteval_string BitRangeLabel>
     struct register_has_label_equal_to
     {
@@ -89,6 +96,7 @@ struct Block
             return not_found{};
         }
     }());
+#endif
 
     template <tmcpp::consteval_string... Labels>
     [[nodiscard]] constexpr auto
@@ -145,7 +153,8 @@ struct Block
                        concepts::bit_range_storage ValueType>(
                   identifier_with_value<Label, ValueType> &value_container)
         {
-            using range_type = find_bit_range_by_label<Label>;
+            using range_type = find_range_in_block_by_label<Block, Label>;
+            // using range_type = find_bit_range_by_label<Label>;
             using range_storage_type = typename range_type::storage_type;
             proxy[identifier<Label>{}]
                 = static_cast<range_storage_type>(value_container.value);

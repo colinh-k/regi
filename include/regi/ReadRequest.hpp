@@ -1,6 +1,7 @@
 #pragma once
 
 #include "regi/concepts.hpp"
+#include "regi/utility.hpp"
 
 #include "tmcpp/algorithm.hpp"
 #include "tmcpp/tmcpp.hpp"
@@ -62,8 +63,11 @@ struct ReadRequest
         // TODO: currently, we rely on the find_register_by_label<> fn to abort
         // if the label is not found, since we dont check that here
         template <typename WrappedRangeLabel>
-        using invoke = typename Block::template find_register_by_label<
+        using invoke = find_register_for_range_in_block_by_label<
+            Block,
             WrappedRangeLabel::value>;
+        // using invoke = typename Block::template find_register_by_label<
+        //     WrappedRangeLabel::value>;
     };
 
     template <typename Block> struct label_to_range
@@ -74,8 +78,10 @@ struct ReadRequest
         // TODO: currently, we rely on the find_register_by_label<> fn to abort
         // if the label is not found, since we dont check that here
         template <typename WrappedRangeLabel>
-        using invoke = typename Block::template find_bit_range_by_label<
-            WrappedRangeLabel::value>;
+        using invoke
+            = find_range_in_block_by_label<Block, WrappedRangeLabel::value>;
+        // using invoke = typename Block::template find_bit_range_by_label<
+        //     WrappedRangeLabel::value>;
     };
 
     // static constexpr auto label_to_range_lambda

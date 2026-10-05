@@ -1,7 +1,9 @@
+#include "regi/Range.hpp"
 #include "regi/regi.hpp"
 
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <limits>
 
 // TODO: make tests for every type of unsigned integral available just to be
 // sure it works. it should be easy to write a big loop that checks a bunch of
@@ -26,22 +28,32 @@
 // the mask says we only need to write a strict subset of bits, then we
 // will have to do a full read-modify-write
 
-TEST(bit_range, make_contiguous_bit_mask_basic)
+TEST(Range, make_contiguous_bit_mask_basic)
 {
     constexpr auto mask = regi::make_contiguous_bit_mask<std::uint8_t, 3, 1>();
 
     static_assert(mask == 0b0000'1110);
 }
 
-TEST(bit_range, make_contiguous_bit_mask_full_range)
+TEST(Range, make_contiguous_bit_mask_full_range)
 {
     constexpr auto mask
         = regi::make_contiguous_bit_mask<std::uint16_t, 15, 0>();
 
     static_assert(mask == 0b1111'1111'1111'1111);
+
+    // TODO: using the quick formula ((T{1} << (MSB - LSB)) - 1) causes this to
+    // yield an error, but the above uint16 check does not cause an error. i
+    // suspect this is due to the implicit integer promotion rules, which
+    // silently allow a uint16 value to exceed the 16bit limit (since it gets
+    // promoted to 32bit int during the calculation)
+    // to solve this issue, i reverted the implementation to a more verbose,
+    // but more correct (seeming) algorithm
+    static_assert(regi::make_contiguous_bit_mask<std::uint32_t, 31, 0>()
+                  == std::numeric_limits<std::uint32_t>::max());
 }
 
-TEST(bit_range, bit_range_mask)
+TEST(Range, bit_range_mask)
 {
     // test out some arbitrary combinations
     using A = regi::Range<"A", std::uint8_t, 5, 3>;
@@ -69,7 +81,7 @@ TEST(register_description,
     static_assert(B::mask<register_storage_type> == 0x3FC0);
 }
 
-TEST(bit_range, get_simple)
+TEST(Range, get_simple)
 {
     using A = regi::Range<"A", std::uint8_t, 5, 3>;
     constexpr auto value1 = std::uint8_t{ 0b1111'1111 };
@@ -86,7 +98,7 @@ TEST(bit_range, get_simple)
 }
 
 // TODO: test for idempotency
-TEST(bit_range, set_simple)
+TEST(Range, set_simple)
 {
     using A = regi::Range<"A", std::uint8_t, 6, 2>;
 
@@ -109,7 +121,7 @@ TEST(bit_range, set_simple)
     ASSERT_EQ(target3, 0b1101'0000);
 }
 
-TEST(bit_range, set_where_range_is_smaller_than_container)
+TEST(Range, set_where_range_is_smaller_than_container)
 {
     // set the bits of a range where the extent of the range is smaller than
     // the storage / container type
@@ -124,7 +136,7 @@ TEST(bit_range, set_where_range_is_smaller_than_container)
     ASSERT_EQ(target, 0xFF00);
 }
 
-TEST(bit_range, lsb_defaults_to_msb)
+TEST(Range, lsb_defaults_to_msb)
 {
     // if we only specify MSB, then the range is a single bit, ie [MSB,MSB]
     using A = regi::Range<"A", std::uint32_t, 17>;
@@ -133,7 +145,7 @@ TEST(bit_range, lsb_defaults_to_msb)
 
 // for now, we removed the ability to nest bit_ranges
 #if 0
-TEST(bit_range, single_nested)
+TEST(Range, single_nested)
 {
     using B = regi::bit_range<"B", std::uint8_t, 31, 24>;
     using C = regi::bit_range<"C", std::uint8_t, 23, 16>;
@@ -147,7 +159,7 @@ TEST(bit_range, single_nested)
 }
 #endif
 
-TEST(bit_range, allows_scoped_enum_as_storage_type)
+TEST(Range, allows_scoped_enum_as_storage_type)
 {
     enum class E : std::uint8_t
     {
@@ -175,7 +187,7 @@ TEST(bit_range, allows_scoped_enum_as_storage_type)
 #endif
 }
 
-TEST(bit_range, get_with_scoped_enum_storage_type)
+TEST(Range, get_with_scoped_enum_storage_type)
 {
     enum class E : std::uint8_t
     {
@@ -193,7 +205,7 @@ TEST(bit_range, get_with_scoped_enum_storage_type)
     ASSERT_EQ(A::get(0xFF'FFu), E::Z);
 }
 
-TEST(bit_range, set_with_scoped_enum_storage_type)
+TEST(Range, set_with_scoped_enum_storage_type)
 {
     enum class E : std::uint8_t
     {
@@ -245,7 +257,7 @@ TEST(bit_range, set_with_scoped_enum_storage_type)
 #endif
 }
 
-TEST(bit_range, set_and_get_with_scoped_enum_storage_type)
+TEST(Range, set_and_get_with_scoped_enum_storage_type)
 {
     enum class E : std::uint8_t
     {
@@ -265,7 +277,7 @@ TEST(bit_range, set_and_get_with_scoped_enum_storage_type)
     ASSERT_EQ(A::get(target), E::Y);
 }
 
-TEST(bit_range, set_ignores_bits_outside_bit_range)
+TEST(Range, set_ignores_bits_outside_bit_range)
 {
     using A = regi::Range<"A", std::uint8_t, 2, 1>;
     using RegisterStorageType = std::uint16_t;

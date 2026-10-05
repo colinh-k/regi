@@ -11,26 +11,7 @@
 // ? the user might intentially do this tho, so we should provide a way to
 // disable that behavior, but the default should be error
 
-TEST(register_block, find_bit_range_by_label)
-{
-    using A = regi::Range<"A", std::uint8_t, 7, 6>;
-    using B = regi::Range<"B", std::uint8_t, 5, 1>;
-    using R = regi::Register<"R", std::uint8_t, 9u, A, B>;
-    using bus = NullBus<std::uint8_t, int>;
-    using RB = regi::Block<bus, R>;
-
-    using RB_A = RB::find_bit_range_by_label<"A">;
-    static_assert(std::is_same_v<RB_A, A>);
-
-    using RB_B = RB::find_bit_range_by_label<"B">;
-    static_assert(std::is_same_v<RB_B, B>);
-
-    // "C" does not exist in these containers
-    using RB_C = RB::find_bit_range_by_label<"C">;
-    static_assert(std::is_same_v<RB_C, tmcpp::not_found>);
-}
-
-TEST(register_block, build_a_read_request_with_operator_call)
+TEST(Block, build_a_read_request_with_operator_call)
 {
     using namespace regi::literals;
 
@@ -48,8 +29,7 @@ TEST(register_block, build_a_read_request_with_operator_call)
     static_assert(std::is_same_v<decltype(expected), decltype(actual)>);
 }
 
-TEST(register_block,
-     operator_call_can_initialize_constexpr_register_block_proxy)
+TEST(Block, operator_call_can_initialize_constexpr_register_block_proxy)
 {
     using namespace regi::literals;
 
@@ -77,7 +57,7 @@ TEST(register_block,
     static_assert(proxy["R2"_i] == 0b1010'1100);
 }
 
-TEST(register_block, operator_call_with_runtime_values)
+TEST(Block, operator_call_with_runtime_values)
 {
     using namespace regi::literals;
 
@@ -112,7 +92,7 @@ TEST(register_block, operator_call_with_runtime_values)
 
 // TODO: put this in the compile failure test section
 #if 0
-TEST(register_block, operator_call_should_fail_for_string_literal)
+TEST(Block, operator_call_should_fail_for_string_literal)
 {
     using namespace regi::literals;
 

@@ -19,6 +19,7 @@
 #include "regi/Block.hpp"
 #include "regi/write.hpp"
 #include "regi/WriteRequest.hpp"
+#include "regi/utility.hpp"
 
 #include "tmcpp/consteval_string.hpp"
 #include "tmcpp/tmcpp.hpp"

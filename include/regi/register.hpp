@@ -52,45 +52,22 @@ struct Register : Range<Label,
     // any id ambiguity. idk how to best organize these assertions for
     // performance
 
-    // TODO: this check might be redudant if we also check later when reading
-    // that the requested bit range exists in this register by id; that check
-    // will also probably be able to determine if multiple ranges with the same
-    // id exist in this register
-    // static_assert(tmcpp::typelist<BitRanges...>::contains_unique_ids(),
-    // "the bit ranges in this register must all have unique ids");
-
-    // this looks hacky but all it does is make sure the labels are unique for
-    // all bit ranges in this register
-    struct label_comparator
-    {
-        template <typename A, typename B>
-        using invoke = std::bool_constant<A::label == B::label>;
-    };
-    // TODO: i kind of want to rename 'Typelist' to just 'List'. it is clear
-    // List is a list of types since it is a typename template parameter
-    template <typename Typelist>
-    using types_are_unique_by_label = std::bool_constant<
-        Typelist::size
-        == tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
-                                            { return T::label == U::label; },
-                                            Typelist>::size>;
-    // == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
+    using unique_range_types
+        = tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
+                                           { return T::label == U::label; },
+                                           range_types>;
     static_assert(
-        types_are_unique_by_label<range_types>::value,
+        range_types::size == unique_range_types::size,
         "all bit ranges within this register must have unique labels");
-
-    template <tmcpp::consteval_string BitRangeLabel> struct has_label_equal_to
-    {
-        template <typename BitRange>
-        using invoke = std::bool_constant<BitRange::label == BitRangeLabel>;
-    };
 
     // yields either the bit range type belonging to this register with label
     // equal to the target label, or tmcpp::not_found if no such bit range
     // exists
-    template <tmcpp::consteval_string BitRangeLabel>
-    using find_bit_range_by_label
-        = tmcpp::find_if<has_label_equal_to<BitRangeLabel>, range_types>;
+    // template <tmcpp::consteval_string RangeLabel>
+    // using find_bit_range_by_label
+    //     = tmcpp::find_if_with<[]<typename T>
+    //                           { return T::label == RangeLabel; },
+    //                           range_types>;
 };
 
 };  // namespace regi

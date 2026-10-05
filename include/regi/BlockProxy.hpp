@@ -6,6 +6,7 @@
 #include "regi/ReadRequest.hpp"
 #include "regi/concepts.hpp"
 #include "regi/identifier.hpp"
+#include "regi/utility.hpp"
 
 #include "tmcpp/tmcpp.hpp"
 
@@ -29,9 +30,17 @@ template <typename ReadRequestType> struct BlockProxy
         // alternative is to re-define the same metafunction in this scope,
         // which is redundant. decide if this is fine. im thinking its weird
         // but overall ok
-        using index = tmcpp::find_index_if<
-            typename block_type::template register_has_label_equal_to<Label>,
+        using index = tmcpp::find_index_if_with<
+            []<typename RegisterType>
+            {
+                return not tmcpp::is_not_found_v<
+                    find_range_in_register_by_label<RegisterType, Label>>;
+            },
             typename ReadRequestType::register_types>;
+        // using index = tmcpp::find_index_if<
+        //     typename block_type::template
+        //     register_has_label_equal_to<Label>, typename
+        //     ReadRequestType::register_types>;
 
         static_assert(not std::is_same_v<index, tmcpp::not_found>,
                       "the requested label was not found within "
@@ -42,8 +51,10 @@ template <typename ReadRequestType> struct BlockProxy
         using register_type =
             typename ReadRequestType::register_types::template at<
                 index::value>;
-        using range_type =
-            typename register_type::template find_bit_range_by_label<Label>;
+        using range_type
+            = find_range_in_register_by_label<register_type, Label>;
+        // using range_type =
+        //     typename register_type::template find_bit_range_by_label<Label>;
     };
 
     // returns a bit range proxy referencing the register value stored in this
