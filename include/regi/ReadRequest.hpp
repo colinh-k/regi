@@ -10,36 +10,16 @@
 namespace regi
 {
 
-// i dont think this approach will work
-#if 0
-// TODO: maybe this should be moved to tmcpp
-// NOTE: takes a list of lists and returns a list of types in the inner lists
-template <typename ListOfLists>
-using flatten = decltype(
-    []<typename... Lists>(tmcpp::list<Lists...>)
-    {
-        return []<typename... Types>(tmcpp::list<tmcpp::list<Types...>>)
-        {
-            return std::declval<tmcpp::list<Types...>>();
-        }();
-    }());
-
-template <typename WrappedLabel> struct EqualsLabel
-{
-    template <concepts::Labeled T>
-    using invoke = std::bool_constant<WrappedLabel::value == T::label>;
-};
-
-// given a list of labeled containers, returns the first element
-// whose label matches the given wrapped label (wrapped bc metafns must use
-// typenames, ie NOT NTTPs)
-template <typename LabeledContainers> struct LabelToContainer
-{
-    template <typename WrappedLabel>
-    using invoke
-        = tmcpp::find_if<EqualsLabel<WrappedLabel>, LabeledContainers>;
-};
-#endif
+// TODO: move to utility ? or tmcpp ?
+template <typename A, typename B>
+    using set_intersection = std::invoke_result_t<
+        decltype([]<typename... ATypes, typename... BTypes>(
+                     tmcpp::list<ATypes...>, tmcpp::list<BTypes...>)
+                 { return tmcpp::filter_with<[]<typename T>{
+            return (std::is_same_v<T, BTypes> or ...);
+        }, tmcpp::list<ATypes...>>{}; }),
+        A,
+        B>;
 
 // TODO: perhaps we could move all/most of the type aliases computed in this
 // read_request to a new 'request' type, since write_request will also need to
@@ -53,79 +33,6 @@ template <typename LabeledContainers> struct LabelToContainer
 template <typename BlockType, tmcpp::consteval_string... Labels>
 struct ReadRequest
 {
-    // helpers
-    // yields the register
-    template <typename Block> struct label_to_register
-    {
-        // NOTE: we need to use the typename version of labels (aka
-        // std::integral_constant<>) since invokable metafunctions require type
-        // template params (ie NOT nttp)
-        // TODO: currently, we rely on the find_register_by_label<> fn to abort
-        // if the label is not found, since we dont check that here
-        template <typename WrappedRangeLabel>
-        using invoke = find_register_for_range_in_block_by_label<
-            Block,
-            WrappedRangeLabel::value>;
-        // using invoke = typename Block::template find_register_by_label<
-        //     WrappedRangeLabel::value>;
-    };
-
-    template <typename Block> struct label_to_range
-    {
-        // NOTE: we need to use the typename version of labels (aka
-        // std::integral_constant<>) since invokable metafunctions require type
-        // template params (ie NOT nttp)
-        // TODO: currently, we rely on the find_register_by_label<> fn to abort
-        // if the label is not found, since we dont check that here
-        template <typename WrappedRangeLabel>
-        using invoke
-            = find_range_in_block_by_label<Block, WrappedRangeLabel::value>;
-        // using invoke = typename Block::template find_bit_range_by_label<
-        //     WrappedRangeLabel::value>;
-    };
-
-    // static constexpr auto label_to_range_lambda
-    //     = []<typename WrappedRangeLabel>() ->
-    //     typename BlockType::template find_bit_range_by_label<
-    //         WrappedRangeLabel::value> {};
-
-    struct register_to_storage_type
-    {
-        template <typename Register>
-        using invoke = typename Register::storage_type;
-    };
-
-    struct is_not_unique_or_not_found
-    {
-        template <typename T>
-        using invoke = std::bool_constant<std::is_same_v<T, not_unique>
-                                          or std::is_same_v<T, not_found>>;
-    };
-
-    template <typename... Others> struct helper
-    {
-        template <typename T>
-        using invoke
-            = std::bool_constant<(std::is_same_v<T, Others> or ... or false)>;
-    };
-
-    template <typename A, typename B>
-    using set_intersection = std::invoke_result_t<
-        decltype([]<typename... ATypes, typename... BTypes>(
-                     tmcpp::list<ATypes...>, tmcpp::list<BTypes...>)
-                 { return tmcpp::filter<helper<BTypes...>, tmcpp::list<ATypes...>>{}; }),
-        A,
-        B>;
-
-    // metafn. takes a (parent) register and returns all the (child) ranges
-    // which belong to the register
-    template <typename RangeTypes> struct parent_to_children_in
-    {
-        template <typename RegisterType>
-        using invoke
-            = set_intersection<RangeTypes, typename RegisterType::range_types>;
-    };
-
     using block_type = BlockType;
 
 #if 0
@@ -164,28 +71,55 @@ struct ReadRequest
     // registers. for example, if Ranges AA, AB both belong to register A, then
     // reading AA and AB should only read A once, hence
     // unique_register_types=[A] whereas register_types=[A,A]
-    using unique_register_types = tmcpp::remove_duplicates<
-        tmcpp::transform<label_to_register<block_type>, labels_as_types>>;
-    using register_types
-        = tmcpp::transform<label_to_register<block_type>, labels_as_types>;
+
+    // using unique_register_types = tmcpp::remove_duplicates<
+    //     tmcpp::transform<label_to_register<block_type>, labels_as_types>>;
+    // using register_types
+    // = tmcpp::transform<label_to_register<block_type>, labels_as_types>;
+
+// TODO: clangd crashes when parsing this (type is encoded as the trailing
+// return type of the lambda, so i just moved it to the body for now...)
+#if 0
+    using register_types = tmcpp::transform_with<
+        []<typename WrappedLabel> -> find_register_for_range_in_block_by_label<
+                                      block_type,
+                                      WrappedLabel::value> {},
+        labels_as_types>;
+#else
+    using register_types = tmcpp::transform_with<
+        []<typename WrappedLabel>
+        {
+            return find_register_for_range_in_block_by_label<
+                block_type, WrappedLabel::value>{};
+        },
+        labels_as_types>;
+#endif
+    using unique_register_types = tmcpp::remove_duplicates<register_types>;
 
     // check that all labels were successfully converted to their register
     // types (programmer error if not)
-    // we do this by checking we cannot find any types which are not_unique or
-    // not_found
+    // we do this by checking we cannot find any types which are not_found
     static_assert(
-        std::is_same_v<
-            tmcpp::find_if<is_not_unique_or_not_found, register_types>,
-            tmcpp::not_found>,
-        "at least one provided label was either not found in this block or "
-        "was not unique among labels in this block");
+        std::is_same_v<tmcpp::find_if_with<
+                           []<typename RegisterType>
+                           { return tmcpp::is_not_found_v<RegisterType>; },
+                           register_types>,
+                       tmcpp::not_found>,
+        "at least one provided label was not found in this block");
+    // TODO: add a check that each label is unique among labels in the request,
+    // since it is redundant to read twice from the same Range
 
     // TODO: for now, we reserve one spot in this list for each register we
     // are going to read; but that is inefficient. it would be much better
     // to coalesce reads to the same register into a single read, which
     // would require refactoring this code
     using register_storage_types_list
-        = tmcpp::transform<register_to_storage_type, register_types>;
+        = tmcpp::transform_with<[]<typename RegisterType>
+                                {
+                                    return
+                                        typename RegisterType::storage_type{};
+                                },
+                                register_types>;
     // NOTE: register_types and this list are parallel lists
     using register_storage_types
         = tmcpp::rename<register_storage_types_list, std::tuple>;
@@ -208,9 +142,26 @@ struct ReadRequest
     // TODO: perhaps it would be easier to express the set-transformations by
     // label instead of by range/register type
     using range_types
-        = tmcpp::transform<label_to_range<BlockType>, labels_as_types>;
-    using groups = tmcpp::transform<parent_to_children_in<range_types>,
-                                    unique_register_types>;
+        // = tmcpp::transform<label_to_range<BlockType>, labels_as_types>;
+        = tmcpp::transform_with<[]<typename WrappedLabel>
+                                {
+                                    return find_range_in_block_by_label<
+                                        block_type, WrappedLabel::value>{};
+                                },
+                                labels_as_types>;
+    // each element in this list is a list of Ranges all belonging to the same
+    // register, in the corresponding index of the unique_register_types list
+    // TODO: we MUST ensure range_types contains only unique Range types !!!!
+    // mainly for efficiency
+    using range_types_by_register
+        // = tmcpp::transform_with<parent_to_children_in<range_types>,
+        = tmcpp::transform_with<[]<typename RegisterType>
+                                {
+                                    return set_intersection<
+                                        range_types,
+                                        typename RegisterType::range_types>{};
+                                },
+                                unique_register_types>;
 };
 
 };  // namespace regi

@@ -37,10 +37,6 @@ template <typename ReadRequestType> struct BlockProxy
                     find_range_in_register_by_label<RegisterType, Label>>;
             },
             typename ReadRequestType::register_types>;
-        // using index = tmcpp::find_index_if<
-        //     typename block_type::template
-        //     register_has_label_equal_to<Label>, typename
-        //     ReadRequestType::register_types>;
 
         static_assert(not std::is_same_v<index, tmcpp::not_found>,
                       "the requested label was not found within "
@@ -53,8 +49,6 @@ template <typename ReadRequestType> struct BlockProxy
                 index::value>;
         using range_type
             = find_range_in_register_by_label<register_type, Label>;
-        // using range_type =
-        //     typename register_type::template find_bit_range_by_label<Label>;
     };
 
     // returns a bit range proxy referencing the register value stored in this

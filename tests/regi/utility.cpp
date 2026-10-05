@@ -205,7 +205,6 @@ TEST(find_range_in_block_by_label, does_not_exist)
     using RB = regi::Block<bus, R>;
 
     // "C" does not exist in these containers
-    static_assert(std::is_same_v<
-                  regi::find_range_in_block_by_label<RB, "C">,
-                  tmcpp::not_found>);
+    static_assert(std::is_same_v<regi::find_range_in_block_by_label<RB, "C">,
+                                 tmcpp::not_found>);
 }
