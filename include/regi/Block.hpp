@@ -31,6 +31,12 @@ struct Block
 {
     using bus_type = BusType;
     using register_types = tmcpp::list<RegisterTypes...>;
+    // this is only rlly used by the read request for now, but its so much
+    // easier to declare this type here than to use tmp to construct it
+    // TODO: itll take more thought, but itd be cleaner to just derive this
+    // type where it is needed, perhaps using tmcpp::transform on
+    // register_types
+    using range_types = tmcpp::list<typename RegisterTypes::range_types...>;
 
     template <tmcpp::consteval_string BitRangeLabel>
     struct register_has_label_equal_to

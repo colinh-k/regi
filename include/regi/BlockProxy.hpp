@@ -19,7 +19,7 @@ template <typename ReadRequestType> struct BlockProxy
     // we maintain a tuple<> of register values with their corresponding
     // storage types. then, upon accessing a particular bit range by label, we
     // return a bit_range_proxy referecning the element of the tuple<>
-    ReadRequestType::register_storage_types_tuple register_values;
+    ReadRequestType::register_storage_types register_values;
 
     // both operator[] versions use the following type aliases
     template <tmcpp::consteval_string Label> struct Lookup
@@ -31,7 +31,7 @@ template <typename ReadRequestType> struct BlockProxy
         // but overall ok
         using index = tmcpp::find_index_if<
             typename block_type::template register_has_label_equal_to<Label>,
-            typename ReadRequestType::registers>;
+            typename ReadRequestType::register_types>;
 
         static_assert(not std::is_same_v<index, tmcpp::not_found>,
                       "the requested label was not found within "
@@ -40,7 +40,8 @@ template <typename ReadRequestType> struct BlockProxy
         // TODO: this if constexpr block could probably be refactored as just
         // an assert
         using register_type =
-            typename ReadRequestType::registers::template at<index::value>;
+            typename ReadRequestType::register_types::template at<
+                index::value>;
         using range_type =
             typename register_type::template find_bit_range_by_label<Label>;
     };

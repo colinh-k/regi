@@ -3,8 +3,8 @@
 #include <expected>
 #include <optional>
 
-#include "regi/ReadRequest.hpp"
 #include "regi/BlockProxy.hpp"
+#include "regi/ReadRequest.hpp"
 
 #include "tmcpp/tmcpp.hpp"
 
@@ -77,13 +77,23 @@ read(ReadRequest<RegisterBlock, Labels...>)
 
     using request_type = ReadRequest<RegisterBlock, Labels...>;
 
+    // TODO: we need to combine all labels from the same register into a single
+    // read. all we need is a combined mask and the common parent register to
+    // perform the read on the bus
+    // TODO: (related to above) first we should group together labels from the
+    // same register. then fold over those groups ? then for each group,
+    // compute the combined mask ?
+
     return evaluate_expecteds(read_single<RegisterBlock, Labels>()...)
         .transform(
             [](const auto register_values_tuple)
             {
-                return BlockProxy<request_type>{
-                    register_values_tuple
-                };
+                static_assert(
+                    std::is_same_v<
+                        std::remove_cvref_t<decltype(register_values_tuple)>,
+                        typename request_type::register_storage_types>,
+                    "uhoh !!");
+                return BlockProxy<request_type>{ register_values_tuple };
             });
 
     // old todo comments but might be relevant still:

@@ -4,6 +4,9 @@
 #include <expected>
 #include <utility>
 
+#include "tmcpp/consteval_string.hpp"
+#include "tmcpp/tmcpp.hpp"
+
 namespace regi
 {
 // TODO: move these to their own file
@@ -93,6 +96,14 @@ concept compatible_storage_types
     = (std::is_scoped_enum_v<From>
        and (not narrows_to<std::underlying_type_t<From>, To>))
       or (std::integral<From> and (not narrows_to<From, To>));
+
+// TODO: figure out a way to check it is a consteval_string
+template <typename T>
+concept Labeled = requires { T::label; };
+// TODO: when implementing scoped labels, perhaps use the name QualifiedLabel
+// to indicate a full label, ie a range within a register, or any nested range
+// within a register or another range
+// this way, we could make the udl into _ql ? for qualified label ?
 
 };  // namespace concepts
 

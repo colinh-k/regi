@@ -18,6 +18,7 @@ target_sources(all-tests
         Range.cpp
         RangeProxy.cpp
         WriteRequest.cpp
+        ReadRequest.cpp
         write.cpp
 )
 target_link_libraries(all-tests

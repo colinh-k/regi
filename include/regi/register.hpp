@@ -71,7 +71,10 @@ struct Register : Range<Label,
     template <typename Typelist>
     using types_are_unique_by_label = std::bool_constant<
         Typelist::size
-        == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
+        == tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
+                                            { return T::label == U::label; },
+                                            Typelist>::size>;
+    // == tmcpp::remove_duplicates_if<label_comparator, Typelist>::size>;
     static_assert(
         types_are_unique_by_label<range_types>::value,
         "all bit ranges within this register must have unique labels");
