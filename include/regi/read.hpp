@@ -2,6 +2,7 @@
 
 #include <expected>
 #include <optional>
+#include <utility>
 
 #include "regi/BlockProxy.hpp"
 #include "regi/ReadRequest.hpp"
@@ -11,24 +12,22 @@
 namespace regi
 {
 
-// perform a read of the bit range with the given label inside the given block
-template <typename BlockType, tmcpp::consteval_string Label>
-auto
-read_single()
+// perform a read of all ranges belonging to the given register from the given
+// block
+
+template <typename BlockType, typename RegisterType, typename... RangeTypes>
+[[nodiscard]] auto
+read_single(tmcpp::list<RangeTypes...>)
 {
     using bus_type = typename BlockType::bus_type;
-    using register_type
-        = find_register_for_range_in_block_by_label<BlockType, Label>;
-    // using register_type =
-    //     typename BlockType::template find_register_by_label<Label>;
-    using bit_range_type = find_range_in_block_by_label<BlockType, Label>;
-    // using bit_range_type =
-    //     typename BlockType::template find_bit_range_by_label<Label>;
-    using register_storage_type = typename register_type::storage_type;
+    using register_storage_type = typename RegisterType::storage_type;
 
-    return bus_type::template read<
-        bit_range_type::template mask<register_storage_type>>(
-        register_type::address);
+    // we read the register once, passing the total mask of all ranges we want
+    // to read
+    constexpr auto total_mask
+        = (RangeTypes::template mask<register_storage_type> | ...);
+
+    return bus_type::template read<total_mask>(RegisterType::address);
 };
 
 // assumes all expecteds have the same error type E
@@ -79,6 +78,9 @@ read(ReadRequest<RegisterBlock, Labels...>)
     // that register
 
     using request_type = ReadRequest<RegisterBlock, Labels...>;
+    using range_types_grouped_by_register =
+        typename request_type::range_types_grouped_by_register;
+    using register_types = typename request_type::register_types;
 
     // TODO: we need to combine all labels from the same register into a single
     // read. all we need is a combined mask and the common parent register to
@@ -87,17 +89,27 @@ read(ReadRequest<RegisterBlock, Labels...>)
     // same register. then fold over those groups ? then for each group,
     // compute the combined mask ?
 
-    return evaluate_expecteds(read_single<RegisterBlock, Labels>()...)
-        .transform(
-            [](const auto register_values_tuple)
-            {
-                static_assert(
-                    std::is_same_v<
-                        std::remove_cvref_t<decltype(register_values_tuple)>,
-                        typename request_type::register_storage_types>,
-                    "uhoh !!");
-                return BlockProxy<request_type>{ register_values_tuple };
-            });
+    // we use this weird index sequence in a lambda construct in order to index
+    // the parallel lists of register types and range types grouped by register
+    return []<std::size_t... I>(std::index_sequence<I...>)
+    {
+        return evaluate_expecteds(
+                   read_single<RegisterBlock, tmcpp::at<I, register_types>>(
+                       tmcpp::at<I, range_types_grouped_by_register>{})...)
+            .transform(
+                [](const auto register_values_tuple)
+                {
+                    static_assert(
+                        std::is_same_v<
+                            std::remove_cvref_t<
+                                decltype(register_values_tuple)>,
+                            typename request_type::register_storage_types>,
+                        "sanity check; the deduced parameter type should be a "
+                        "tuple of storage types of all registers read");
+
+                    return BlockProxy<request_type>{ register_values_tuple };
+                });
+    }(std::make_index_sequence<range_types_grouped_by_register::size>{});
 
     // old todo comments but might be relevant still:
     // TODO: what happens when a caller asks for an id from the proxy that was

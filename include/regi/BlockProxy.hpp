@@ -21,6 +21,9 @@ template <typename ReadRequestType> struct BlockProxy
     // we maintain a tuple<> of register values with their corresponding
     // storage types. then, upon accessing a particular bit range by label, we
     // return a bit_range_proxy referecning the element of the tuple<>
+    // NOTE: we assume register_types and register_storage_types are parallel
+    // lists, so the storage type at index I in register_storage_types must be
+    // the storage type for register type at index I in register_types
     ReadRequestType::register_storage_types register_values;
 
     // TODO: for consistency, we MUST assert that the lookup label is found

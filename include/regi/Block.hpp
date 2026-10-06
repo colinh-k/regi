@@ -15,15 +15,6 @@
 namespace regi
 {
 
-// TODO: we should check globally (ie at the struct-level) that each register
-// has a unique label in this block. note that each register internally asserts
-// its bit ranges are unique by label.
-// TODO: we need a way to assert that all labels in the entire block are unique
-// NOTE: following these todo's should allow us to simplify our code, since we
-// wont need to error check for multiple matches during tmcpp search algorithms
-// since we will already know the label either exists once or not at all in
-// this block
-
 // a collection of registers all belonging to the same block, ie the same
 // peripheral, accessible on the same bus interface
 template <typename BusType, typename... RegisterTypes>
@@ -32,21 +23,14 @@ struct Block
 {
     using bus_type = BusType;
     using register_types = tmcpp::list<RegisterTypes...>;
-    // this is only rlly used by the read request for now, but its so much
-    // easier to declare this type here than to use tmp to construct it
-    // TODO: itll take more thought, but itd be cleaner to just derive this
-    // type where it is needed, perhaps using tmcpp::transform on
-    // register_types
-    // NOTE: this is a list of lists of Range types
-    using range_types = tmcpp::list<typename RegisterTypes::range_types...>;
 
   private:
     // NOTE: invariant: the labels of all ranges within this block must be
     // unique, even across different registers. we can check that by computing
-    // a list of all Ranges by concatenating across all the Registers. then
-    // compare the size of this list to the size of the same list with
-    // duplicates removed; these will be the same size iff each Range has a
-    // unique label
+    // a list of all Ranges by concatenating across all the lists of ranges in
+    // the Registers. then compare the size of this list to the size of the
+    // same list with duplicates removed; these will be the same size iff each
+    // Range has a unique label
     using flattened_range_types
         = tmcpp::concatenate<typename RegisterTypes::range_types...>;
     using unique_range_types_by_label
@@ -67,9 +51,9 @@ struct Block
                       "creating a read request requires at least one label");
 
         // TODO: should we perform some checks here so the user gets nicer
-        // error messages ? like if we pass multiple labels (which would be a
-        // redundant read), or if user passes labels that dont exist ? for now,
-        // those checks happen in read_request<>
+        // error messages ? like if we pass multiple of the same label (which
+        // would be a redundant read), or if user passes labels that dont exist
+        // ? for now, those checks happen in read_request<>
         return ReadRequest<Block, Labels...>{};
     }
 
@@ -79,6 +63,10 @@ struct Block
     // NOTE: whatever value you specify for a given label will be statically
     // cast to the bit_range's storage type, which might yield truncation or
     // other strange behavior so BE MINDFUL
+    // TODO: (about above note): is it possible to check at compile time that
+    // the provided value type does NOT get truncated when cast ? it would only
+    // be able to check based on type, like providing a uint32 value for a
+    // Range with storage type uint8 should obviously be an error (right ??)
     //
     // TODO: maybe create a function make_write_request() and call that from
     // this operator, so the user has an alternative method to obtain a
@@ -100,11 +88,6 @@ struct Block
         static_assert(sizeof...(value_containers) > 0,
                       "creating a write request requires at least one label");
 
-        // TODO: should we perform some checks here so the user gets nicer
-        // error messages ? like if we pass multiple labels (which would be a
-        // redundant read), or if user passes labels that dont exist ? for now,
-        // those checks happen in read_request<>
-
         using request_type = ReadRequest<Block, Labels...>;
         auto proxy = BlockProxy<request_type>{};
 
@@ -115,7 +98,6 @@ struct Block
                   identifier_with_value<Label, ValueType> &value_container)
         {
             using range_type = find_range_in_block_by_label<Block, Label>;
-            // using range_type = find_bit_range_by_label<Label>;
             using range_storage_type = typename range_type::storage_type;
             proxy[identifier<Label>{}]
                 = static_cast<range_storage_type>(value_container.value);

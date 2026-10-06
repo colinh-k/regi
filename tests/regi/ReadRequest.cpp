@@ -5,6 +5,17 @@
 
 #include "NullBus.hpp"
 
+// TODO: we should make a note in the docs somewhere that the order of labels
+// in the request DOES matter
+//
+// for example: let labels A, B belongs to register R1 and label C belongs to
+// register R2. then a request with labels [A,C,B] (in that order) reads from
+// R1 then R2 (in that order). a request with [C,A,B] reads from R2 then R1. a
+// request with [A,B,C] reads from R1 then R2
+//
+// essentially, we convert the ranges into their register types. then read the
+// registers in the order in which any of there ranges were specified
+
 TEST(ReadRequest, converts_labels_to_tuple_of_register_types)
 {
     using A = regi::Register<"A", std::uint8_t, 67u,
@@ -21,10 +32,5 @@ TEST(ReadRequest, converts_labels_to_tuple_of_register_types)
     using block = regi::Block<NullBus<A::storage_type, int>, A, B>;
     using request = regi::ReadRequest<block, "AA", "BB", "BA">;
 
-    static_assert(
-        not std::is_same_v<request::register_types, tmcpp::list<A, B>>);
-    // static_assert(std::is_void_v<request::block_register_types>);
-
-    // static_assert(std::is_void_v<request::range_types>);
-    // static_assert(std::is_void_v<request::groups>);
+    static_assert(std::is_same_v<request::register_types, tmcpp::list<A, B>>);
 }

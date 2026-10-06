@@ -46,12 +46,7 @@ struct Register : Range<Label,
     // register
     using range_types = tmcpp::list<Register, RangeTypes...>;
 
-    // TODO: in the fucntions below, there may be some redundancy, since we
-    // assert at declaration that all ids are unique, so any id that is found
-    // later via lookup is guaranteed to be unique. therefore, we cannot have
-    // any id ambiguity. idk how to best organize these assertions for
-    // performance
-
+  private:
     using unique_range_types
         = tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
                                            { return T::label == U::label; },
@@ -59,15 +54,6 @@ struct Register : Range<Label,
     static_assert(
         range_types::size == unique_range_types::size,
         "all bit ranges within this register must have unique labels");
-
-    // yields either the bit range type belonging to this register with label
-    // equal to the target label, or tmcpp::not_found if no such bit range
-    // exists
-    // template <tmcpp::consteval_string RangeLabel>
-    // using find_bit_range_by_label
-    //     = tmcpp::find_if_with<[]<typename T>
-    //                           { return T::label == RangeLabel; },
-    //                           range_types>;
 };
 
 };  // namespace regi
