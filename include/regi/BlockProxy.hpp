@@ -8,6 +8,7 @@
 #include "regi/identifier.hpp"
 #include "regi/utility.hpp"
 
+#include "tmcpp/algorithm.hpp"
 #include "tmcpp/tmcpp.hpp"
 
 namespace regi
@@ -49,6 +50,28 @@ template <typename ReadRequestType> struct BlockProxy
     [[nodiscard]] constexpr auto
     operator[](this auto &&self, identifier<Label>)
     {
+        // in order for an access of this proxy to be valid, the label must
+        // either (1) be one of the labels used to construct the ReadRequest
+        // for this proxy, or (2) be the label of one of the registers in the
+        // ReadRequest for this proxy
+        //
+        // any other kind of label would not have any meaningful data in this
+        // proxy
+        using requested_labels = typename ReadRequestType::labels_as_types;
+        constexpr auto is_label_from_request
+            = not tmcpp::is_not_found_v<tmcpp::find_if_with<
+                []<typename WrappedLabel>
+                { return WrappedLabel::value == Label; }, requested_labels>>;
+        constexpr auto is_label_of_register_from_request
+            = not tmcpp::is_not_found_v<tmcpp::find_if_with<
+                []<typename RegisterType>
+                { return RegisterType::label == Label; }, register_types>>;
+        static_assert(
+            is_label_from_request or is_label_of_register_from_request,
+            "either the requested label was not provided to the "
+            "ReadRequest that created this proxy, or the requested label is "
+            "not the label of a register present in the ReadRequest");
+
         using index = tmcpp::find_index_if_with<
             []<typename RegisterType>
             {

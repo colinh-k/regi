@@ -17,11 +17,7 @@ write_single(const auto &proxy)
     using bus_type = typename BlockType::bus_type;
     using register_type
         = find_register_for_range_in_block_by_label<BlockType, Label>;
-    // using register_type =
-    //     typename BlockType::template find_register_by_label<Label>;
     using bit_range_type = find_range_in_block_by_label<BlockType, Label>;
-    // using bit_range_type =
-    //     typename BlockType::template find_bit_range_by_label<Label>;
     using register_storage_type = typename register_type::storage_type;
 
     // lookup the REGISTER (not bit_range) value from the proxy, which is what

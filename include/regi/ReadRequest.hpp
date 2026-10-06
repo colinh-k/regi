@@ -42,19 +42,6 @@ struct ReadRequest
     // before others, they should make separate read requests and separate
     // read() calls to ensure that behavior
 
-#if 0
-    // new approach: combine all registers in the block into a single list.
-    // then search over all of them to find matches by label
-    using block_register_types = block_type::register_types;
-    // list of lists of range types in the block
-    using block_range_types = block_type::range_types;
-    // list of all range types in the block (including Register types since
-    // they are also Range types)
-    using flattened_block_range_types = flatten<block_range_types>;
-
-    // using range_types = ;
-#endif
-
     using labels_as_types
         = tmcpp::list<std::integral_constant<decltype(Labels), Labels>...>;
 
@@ -80,6 +67,9 @@ struct ReadRequest
     // type is used as the return type in the metafunction so i just moved it
     // to the body for now...
 
+    // remove duplicates since we dont want to read from the same register
+    // multiple times. all ranges belonging to the same register can use the
+    // same register value once we read it
     using register_types = tmcpp::remove_duplicates<tmcpp::transform_with<
         []<typename WrappedLabel>
         {
@@ -99,10 +89,6 @@ struct ReadRequest
                        tmcpp::not_found>,
         "at least one provided label was not found in this block");
 
-    // TODO: for now, we reserve one spot in this list for each register we
-    // are going to read; but that is inefficient. it would be much better
-    // to coalesce reads to the same register into a single read, which
-    // would require refactoring this code
     using register_storage_types_list
         = tmcpp::transform_with<[]<typename RegisterType> ->
                                 typename RegisterType::storage_type {},
