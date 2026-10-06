@@ -129,15 +129,16 @@ struct ReadRequest
     // we can group labels belonging to the same register as follows:
     //
     // let range_types be the list of all range types involved in the request
+    // (assumed to be unique, but we must check that)
     //
     // let register_types be the list of all register involved in the request
-    // (parallel list to range_types)
+    // (also unique, to avoid duplicate groups of registers)
     //
     // then, for each register_type in register_types, compute
     // set_intersection(range_types, register_type::range_types)
     //
-    // the above will return exactly the range types which are involed with the
-    // request AND belong to a particular register
+    // the above will return exactly the range types which are involved with
+    // the request AND belong to a particular register
     //
     // TODO: perhaps it would be easier to express the set-transformations by
     // label instead of by range/register type
@@ -153,7 +154,10 @@ struct ReadRequest
     // register, in the corresponding index of the unique_register_types list
     // TODO: we MUST ensure range_types contains only unique Range types !!!!
     // mainly for efficiency
-    using range_types_by_register
+    // NOTE: element at index I in this list contains all Range types which are
+    // involved with the request AND which belong to the Register type at index
+    // I in unique_register_types
+    using range_types_grouped_by_register
         // = tmcpp::transform_with<parent_to_children_in<range_types>,
         = tmcpp::transform_with<[]<typename RegisterType>
                                 {

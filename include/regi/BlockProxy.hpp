@@ -16,46 +16,13 @@ namespace regi
 template <typename ReadRequestType> struct BlockProxy
 {
     using block_type = typename ReadRequestType::block_type;
+    using register_types = typename ReadRequestType::register_types;
 
     // we maintain a tuple<> of register values with their corresponding
     // storage types. then, upon accessing a particular bit range by label, we
     // return a bit_range_proxy referecning the element of the tuple<>
     ReadRequestType::register_storage_types register_values;
 
-    // both operator[] versions use the following type aliases
-    template <tmcpp::consteval_string Label> struct Lookup
-    {
-        // TODO: it feels a lil weird to reach into the register_block
-        // implementation to access register_has_label_equal_to<>, but the
-        // alternative is to re-define the same metafunction in this scope,
-        // which is redundant. decide if this is fine. im thinking its weird
-        // but overall ok
-        using index = tmcpp::find_index_if_with<
-            []<typename RegisterType>
-            {
-                return not tmcpp::is_not_found_v<
-                    find_range_in_register_by_label<RegisterType, Label>>;
-            },
-            typename ReadRequestType::register_types>;
-
-        static_assert(not std::is_same_v<index, tmcpp::not_found>,
-                      "the requested label was not found within "
-                      "this register block");
-
-        // TODO: this if constexpr block could probably be refactored as just
-        // an assert
-        using register_type =
-            typename ReadRequestType::register_types::template at<
-                index::value>;
-        using range_type
-            = find_range_in_register_by_label<register_type, Label>;
-    };
-
-    // returns a bit range proxy referencing the register value stored in this
-    // proxy for the given bit range label
-    //
-    // const-version returns a copy of the bit_range value
-    //
     // TODO: for consistency, we MUST assert that the lookup label is found
     // within the read request. this might be taken care of by querying the
     // registers type alias from the request type itself instead of querying
@@ -67,26 +34,47 @@ template <typename ReadRequestType> struct BlockProxy
     // bit ranges and registers in the block; maybe use <std::size_t N> as the
     // template param, then template the operator on
     // (tmcpp::consteval_string<N> Label) ?
-    template <tmcpp::consteval_string Label>
-    [[nodiscard]] constexpr auto
-    operator[](identifier<Label>) const
-    {
-        using lookup_type = Lookup<Label>;
-        auto &value = std::get<lookup_type::index::value>(register_values);
-        return lookup_type::range_type::get(value);
-    }
 
-    // non-const version returns a bit_range_proxy, which supports assignment
+    // returns a bit range proxy referencing the register value stored in this
+    // proxy for the given bit range label
+    //
+    // const-version returns a copy of the bit_range value
+    //
+    // using deducing this from c++23, we can combine const and non-const
+    // operators
     template <tmcpp::consteval_string Label>
     [[nodiscard]] constexpr auto
-    operator[](identifier<Label>)
+    operator[](this auto &&self, identifier<Label>)
     {
-        using lookup_type = Lookup<Label>;
-        auto &value = std::get<lookup_type::index::value>(register_values);
-        return RangeProxy<typename lookup_type::range_type,
-                          typename lookup_type::register_type::storage_type>{
-            value
-        };
+        using index = tmcpp::find_index_if_with<
+            []<typename RegisterType>
+            {
+                return not tmcpp::is_not_found_v<
+                    find_range_in_register_by_label<RegisterType, Label>>;
+            },
+            register_types>;
+
+        static_assert(not std::is_same_v<index, tmcpp::not_found>,
+                      "the requested label was not found within "
+                      "this register block");
+
+        using register_type = tmcpp::at<index::value, register_types>;
+        using range_type
+            = find_range_in_register_by_label<register_type, Label>;
+
+        auto &value = std::get<index::value>(self.register_values);
+
+        // NOTE: is_const of a reference type is always false, so we must first
+        // remove a potential reference from the type
+        if constexpr (std::is_const_v<std::remove_reference_t<decltype(self)>>)
+        {
+            return range_type::get(value);
+        }
+        else
+        {
+            return RangeProxy<range_type,
+                              typename register_type::storage_type>{ value };
+        }
     }
 };
 
