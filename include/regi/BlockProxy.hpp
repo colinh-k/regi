@@ -58,27 +58,25 @@ template <typename ReadRequestType> struct BlockProxy
         // any other kind of label would not have any meaningful data in this
         // proxy
         using requested_labels = typename ReadRequestType::labels_as_types;
-        constexpr auto is_label_from_request
-            = not tmcpp::is_not_found_v<tmcpp::find_if_with<
-                []<typename WrappedLabel>
-                { return WrappedLabel::value == Label; }, requested_labels>>;
+        constexpr auto is_label_from_request = not tmcpp::is_not_found_v<
+            tmcpp::find_if<requested_labels, []<typename WrappedLabel>
+                           { return WrappedLabel::value == Label; }>>;
         constexpr auto is_label_of_register_from_request
-            = not tmcpp::is_not_found_v<tmcpp::find_if_with<
-                []<typename RegisterType>
-                { return RegisterType::label == Label; }, register_types>>;
+            = not tmcpp::is_not_found_v<
+                tmcpp::find_if<register_types, []<typename RegisterType>
+                               { return RegisterType::label == Label; }>>;
         static_assert(
             is_label_from_request or is_label_of_register_from_request,
             "either the requested label was not provided to the "
             "ReadRequest that created this proxy, or the requested label is "
             "not the label of a register present in the ReadRequest");
 
-        using index = tmcpp::find_index_if_with<
-            []<typename RegisterType>
+        using index = tmcpp::find_index_if<
+            register_types, []<typename RegisterType>
             {
                 return not tmcpp::is_not_found_v<
                     find_range_in_register_by_label<RegisterType, Label>>;
-            },
-            register_types>;
+            }>;
 
         static_assert(not std::is_same_v<index, tmcpp::not_found>,
                       "the requested label was not found within "

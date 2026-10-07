@@ -11,20 +11,20 @@ namespace regi
 // Register, or tmcpp::not_found if no such Range exists in the Register
 template <typename RegisterType, tmcpp::consteval_string RangeLabel>
 using find_range_in_register_by_label
-    = tmcpp::find_if_with<[]<typename T> { return T::label == RangeLabel; },
-                          typename RegisterType::range_types>;
+    = tmcpp::find_if<typename RegisterType::range_types,
+                     []<typename T> { return T::label == RangeLabel; }>;
 
 // yields the first register which contains a range with the given label in the
 // given block
 // NOTE: assumes labels are unique:
 template <typename BlockType, tmcpp::consteval_string RangeLabel>
-using find_register_for_range_in_block_by_label = tmcpp::find_if_with<
+using find_register_for_range_in_block_by_label = tmcpp::find_if<
+    typename BlockType::register_types,
     []<typename RegisterType>
     {
         return not tmcpp::is_not_found_v<
             find_range_in_register_by_label<RegisterType, RangeLabel>>;
-    },
-    typename BlockType::register_types>;
+    }>;
 
 // returns the Range with the given label if it exists in any Register in the
 // given block, or not_found if such a Range does not exist

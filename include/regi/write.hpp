@@ -1,39 +1,18 @@
 #pragma once
 
-#include <tuple>
-
 #include "regi/BlockProxy.hpp"
-#include "regi/utility.hpp"
 
 namespace regi
 {
 
 // perform a write of the given value to the bit range with the given label
 // inside the given block
-#if 0
-template <typename BlockType, tmcpp::consteval_string Label>
-auto
-write_single(const auto &proxy)
-{
-    using bus_type = typename BlockType::bus_type;
-    using register_type
-        = find_register_for_range_in_block_by_label<BlockType, Label>;
-    using bit_range_type = find_range_in_block_by_label<BlockType, Label>;
-    using register_storage_type = typename register_type::storage_type;
-
-    // lookup the REGISTER (not bit_range) value from the proxy, which is what
-    // we want to send on the bus
-    const auto value = proxy[identifier<register_type::label>{}];
-
-    return bus_type::template write<
-        bit_range_type::template mask<register_storage_type>>(
-        register_type::address, value);
-};
-#endif
-
-// the write mask is computed as the bitwise-OR of all the masks in the given range types. the range types should all belong to the given register type (of course)
+//
+// the write mask is computed as the bitwise-OR of all the masks in the given
+// range types. the range types should all belong to the given register type
+// (of course)
 template <typename BlockType, typename RegisterType, typename... RangeTypes>
-auto
+[[nodiscard]] auto
 write_single(const auto &proxy, tmcpp::list<RangeTypes...>)
 {
     using bus_type = typename BlockType::bus_type;
@@ -46,8 +25,7 @@ write_single(const auto &proxy, tmcpp::list<RangeTypes...>)
     constexpr auto total_mask
         = (RangeTypes::template mask<register_storage_type> | ...);
 
-    return bus_type::template write<total_mask>(
-        RegisterType::address, value);
+    return bus_type::template write<total_mask>(RegisterType::address, value);
 };
 
 // since this is intended to combine std::expected objects from several write()
@@ -57,6 +35,8 @@ write_single(const auto &proxy, tmcpp::list<RangeTypes...>)
 // evaluate_expecteds from read.hpp. we disambiguate these functions via the
 // requires() clause, since std::expected from write() calls have void value
 // type
+//
+// TODO: could this fn take parameters by rvalue reference ?
 template <typename... Ts, typename E>
     requires(std::is_void_v<Ts> and ... and true)
 [[nodiscard]] auto
@@ -79,6 +59,8 @@ evaluate_expecteds(const std::expected<Ts, E>... expecteds)
 // TODO: decide if we want to use a requires() clause or static_assert() to
 // assert the list of labels is nonempty. static assert lets us emit an
 // error message, so that might be better, but requires is cooler imo
+//
+// TODO: could this fn take parameters by rvalue reference ?
 template <typename RegisterBlock, tmcpp::consteval_string... Labels>
 [[nodiscard]] auto
 write(const BlockProxy<ReadRequest<RegisterBlock, Labels...>> proxy)
@@ -89,7 +71,9 @@ write(const BlockProxy<ReadRequest<RegisterBlock, Labels...>> proxy)
     // TODO: extracting the value from proxy via operator[] by constructing
     // identifier<>{} seems very hacky... find a better design. rn i dont like
     // the whole identifier<> concept
-    // return evaluate_expecteds((write_single<RegisterBlock, Labels>(proxy))...);
+    //
+    // return evaluate_expecteds((write_single<RegisterBlock,
+    // Labels>(proxy))...);
 
     using request_type = ReadRequest<RegisterBlock, Labels...>;
     using range_types_grouped_by_register =
@@ -98,18 +82,20 @@ write(const BlockProxy<ReadRequest<RegisterBlock, Labels...>> proxy)
 
     return [&proxy]<std::size_t... I>(std::index_sequence<I...>)
     {
-        return evaluate_expecteds((write_single<RegisterBlock, tmcpp::at<I, register_types>>(proxy, tmcpp::at<I, range_types_grouped_by_register>{}))...);
-    }(std::make_index_sequence<range_types_grouped_by_register::size>{});
+        return evaluate_expecteds(
+            (write_single<RegisterBlock, tmcpp::at<I, register_types>>(
+                proxy, tmcpp::at<I, range_types_grouped_by_register>{}))...);
+    }(std::make_index_sequence<
+        tmcpp::size_v<range_types_grouped_by_register>>{});
 
-
-    // TODO: when we implment access policies, check before writing that the
+    // TODO: when we implement access policies, check before writing that the
     // requested configuration does not result in a read-modify-write if the
     // register is write-only. a rmw happens when the mask does not extend to
     // the entire register, so the bus will see that we do not touch some bits,
     // which means the bus must first read the current register value so
     // unintended bits do not get overwritten
     // TODO: find out if it is guaranteed that all unsigned_integral types are
-    // initialzed to 0 with {} initialization (i think they are)
+    // initialized to 0 with {} initialization (i think they are)
 }
 
 };  // namespace regi

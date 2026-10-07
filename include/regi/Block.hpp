@@ -34,11 +34,11 @@ struct Block
     using flattened_range_types
         = tmcpp::concatenate<typename RegisterTypes::range_types...>;
     using unique_range_types_by_label
-        = tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
-                                           { return T::label == U::label; },
-                                           flattened_range_types>;
-    static_assert(flattened_range_types::size
-                      == unique_range_types_by_label::size,
+        = tmcpp::remove_duplicates_if<flattened_range_types,
+                                      []<typename T, typename U>
+                                      { return T::label == U::label; }>;
+    static_assert(tmcpp::size_v<flattened_range_types>
+                      == tmcpp::size_v<unique_range_types_by_label>,
                   "the labels of all ranges within this block must be unique, "
                   "even across different registers");
 

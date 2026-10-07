@@ -48,11 +48,11 @@ struct Register : Range<Label,
 
   private:
     using unique_range_types
-        = tmcpp::remove_duplicates_if_with<[]<typename T, typename U>
-                                           { return T::label == U::label; },
-                                           range_types>;
+        = tmcpp::remove_duplicates_if<range_types,
+                                      []<typename T, typename U>
+                                      { return T::label == U::label; }>;
     static_assert(
-        range_types::size == unique_range_types::size,
+        tmcpp::size_v<range_types> == tmcpp::size_v<unique_range_types>,
         "all bit ranges within this register must have unique labels");
 };
 

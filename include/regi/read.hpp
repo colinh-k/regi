@@ -109,7 +109,8 @@ read(ReadRequest<RegisterBlock, Labels...>)
 
                     return BlockProxy<request_type>{ register_values_tuple };
                 });
-    }(std::make_index_sequence<range_types_grouped_by_register::size>{});
+    }(std::make_index_sequence<
+        tmcpp::size_v<range_types_grouped_by_register>>{});
 
     // old todo comments but might be relevant still:
     // TODO: what happens when a caller asks for an id from the proxy that was
