@@ -7,7 +7,8 @@ FetchContent_Declare(tmcpp
     GIT_TAG
         cd4c974a72e2b32bc3587be727c46072e256eb5e
     GIT_SHALLOW
-        true
+        # true
+        false
     EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(tmcpp)
